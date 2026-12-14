@@ -1,9 +1,10 @@
 "use strict";
-/* SELISIH — Cari Perbedaannya (REPO LATIHAN) v5
-   Game spot-the-difference orisinal. 105 adegan digambar prosedural (SVG):
-   21 template dasar × 5 varian (palet hue-rotate + tata letak cermin +
-   seed dekorasi berbeda) lewat generator bervariasi dengan seed; perbedaan
-   terprogram dan deterministik (12 jenis: hilang, tambah, warna, ukuran,
+/* SELISIH — Cari Perbedaannya (REPO LATIHAN) v6
+   Game spot-the-difference orisinal. 15 WORLD × 7 adegan = 105 adegan unik
+   digambar prosedural (SVG): tiap world punya tema, palet langit eksplisit
+   (tanpa hue-rotate), dan set objeknya sendiri; 19 adegan lama dipakai
+   satu kali, 86 adegan baru data-driven; perbedaan terprogram dan
+   deterministik (12 jenis: hilang, tambah, warna, ukuran,
    pindah, rotasi, cermin, bentuk, jumlah, pola, bayangan, ekspresi).
    Tanpa gambar eksternal. 8 mode: Normal, LENTERA (cari dalam gelap),
    KILAT (60 detik + streak), CERMIN (panel B dicerminkan), HATI (3 nyawa),
@@ -161,7 +162,7 @@ function butterfly(x, y, c, s = 1) {
     `<ellipse cx="6" cy="0" rx="7" ry="10" fill="${c}" transform="rotate(25 6 0)"/>` +
     `<ellipse cx="-6" cy="0" rx="3" ry="5" fill="#fff" opacity=".7" transform="rotate(-25 -6 0)"/>` +
     `<ellipse cx="6" cy="0" rx="3" ry="5" fill="#fff" opacity=".7" transform="rotate(25 6 0)"/>` +
-    `<circle cx="-7" cy="-5" r="2" fill="#fff" opacity=".8"/><circle cx="7" cy="-5" r="2" fill="#fff" opacity=".8"/>` +
+    `<circle cx="-7" cy="-5" r="2" fill="#fff" opacity=".8"/><circle cx="7" cy="-5" r="2" fill="#fff" opacity=".8"/><circle cx="-11" cy="4" r="2.5" fill="#fff" opacity=".8"/>` +
     `<line x1="0" y1="-6" x2="0" y2="8" stroke="#333" stroke-width="2"/>` +
     `<path d="M0 -6 q-3 -5 -6 -6 M0 -6 q3 -5 6 -6" stroke="#333" stroke-width="1.5" fill="none"/></g>`;
 }
@@ -381,46 +382,410 @@ function bigCage(x, y, w, h, name) {
     `<rect x="${x}" y="${y + 6}" width="${w}" height="8" fill="#8b5a2b"/><rect x="${x}" y="${y + h - 4}" width="${w}" height="8" fill="#8b5a2b"/>` +
     `<rect x="${x + w / 2 - 30}" y="${y + h * 0.42}" width="60" height="24" rx="6" fill="#fff" stroke="#8b5a2b" stroke-width="2"/><text x="${x + w / 2}" y="${y + h * 0.42 + 17}" font-size="14" font-weight="900" text-anchor="middle" fill="#2b2118">${name}</text></g>`;
 }
-/* Pohon palem BESAR v5: pelepah MELENGKUNG MENJUNTAI natural (bukan garis
-   lurus kaku seperti tongkat). Tiap pelepah = tulang tengah busur halus
-   yang menjuntai ke bawah di ujung + anak daun berjejer di KEDUA sisi
-   tulang, makin pendek ke arah ujung. Batang bersisik + kelapa. */
+/* Pohon palem BESAR v6: pelepah MELENGKUNG MENJUNTAI natural. Tiap pelepah =
+   tulang tengah busur halus yang menjuntai ke bawah di ujung + anak daun
+   berupa HELAI MELENGKUNG (bukan garis lurus): tiap anak daun adalah bilah
+   meruncing berbentuk kurva Bezier yang melengkung ke bawah di kedua sisi
+   tulang, makin pendek ke arah ujung. Batang melengkung bersisik (lengkung
+   sisik tumpang tindih) + kelapa bulat berdetail (kilau + tangkai). */
 function palmFrond(cx, cy, s, tipX, tipY, c) {
   /* tulang tengah: busur kuadratik dari mahkota ke ujung yang menjuntai */
   const qx = cx + tipX * 0.55, qy = cy + tipY * 0.35 - 24 * s;
   const tx = cx + tipX, ty = cy + tipY;
   let out = `<path d="M${cx} ${cy} Q${qx.toFixed(1)} ${qy.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}" stroke="#1b7a3d" stroke-width="${3.5 * s}" fill="none" stroke-linecap="round"/>`;
-  for (let t = 0.28; t < 1; t += 0.15) {
+  for (let t = 0.22; t < 1; t += 0.13) {
     const mt = 1 - t;
     const px = mt * mt * cx + 2 * mt * t * qx + t * t * tx;
     const py = mt * mt * cy + 2 * mt * t * qy + t * t * ty;
     const ddx = 2 * mt * (qx - cx) + 2 * t * (tx - qx);
     const ddy = 2 * mt * (qy - cy) + 2 * t * (ty - qy);
     const n = Math.hypot(ddx, ddy) || 1, nx = -ddy / n, ny = ddx / n;
-    const L = 16 * s * (1.05 - t * 0.45);
-    out += `<path d="M${px.toFixed(1)} ${py.toFixed(1)} l${(nx * L).toFixed(1)} ${(ny * L + 5 * s).toFixed(1)}" stroke="${c}" stroke-width="${2.4 * s}" stroke-linecap="round"/>`;
-    out += `<path d="M${px.toFixed(1)} ${py.toFixed(1)} l${(-nx * L).toFixed(1)} ${(-ny * L + 5 * s).toFixed(1)}" stroke="${c}" stroke-width="${2.4 * s}" stroke-linecap="round"/>`;
+    /* panjang anak daun makin pendek ke ujung; lebar bilah meruncing */
+    const L = 21 * s * (1.05 - t * 0.5);
+    const Wd = 4.5 * s * (1.05 - t * 0.4);
+    for (const sgn of [1, -1]) {
+      /* ujung bilah menjuntai ke bawah (droop) */
+      const tipx = px + nx * L * sgn, tipy = py + ny * L * sgn + 8 * s;
+      const mx = (px + tipx) / 2, my = (py + tipy) / 2;
+      const c1x = mx + nx * Wd * sgn, c1y = my + ny * Wd * sgn - 2 * s;
+      const c2x = mx - nx * Wd * 0.7 * sgn, c2y = my - ny * Wd * 0.7 * sgn + 3 * s;
+      out += `<path d="M${px.toFixed(1)} ${py.toFixed(1)} Q${c1x.toFixed(1)} ${c1y.toFixed(1)} ${tipx.toFixed(1)} ${tipy.toFixed(1)} Q${c2x.toFixed(1)} ${c2y.toFixed(1)} ${px.toFixed(1)} ${py.toFixed(1)} Z" fill="${c}"/>`;
+    }
   }
   return out;
 }
 function palmBig(x, y, s = 1) {
   const cx = x, cy = y - 118 * s;
-  /* 8 pelepah: dari menjuntai kiri-bawah sampai kanan-bawah, ujung turun */
+  /* 8 pelepah: pelepah luar menjuntai sampai di bawah mahkota */
   const fr = [
-    [-92, -6, "#2e9e44"], [-84, -46, "#37b24d"], [-58, -76, "#2e9e44"],
-    [-24, -92, "#37b24d"], [12, -90, "#2e9e44"], [48, -78, "#37b24d"],
-    [76, -52, "#2e9e44"], [92, -16, "#37b24d"],
+    [-95, 8, "#2e9e44"], [-88, -36, "#37b24d"], [-60, -70, "#2e9e44"],
+    [-24, -88, "#37b24d"], [12, -88, "#2e9e44"], [48, -72, "#37b24d"],
+    [78, -46, "#2e9e44"], [94, -6, "#37b24d"],
   ];
   let fronds = "";
   for (const [dx, dy, c] of fr) fronds += palmFrond(cx, cy, s, dx * s, dy * s, c);
   return `<g><ellipse cx="${x + 8 * s}" cy="${y + 4}" rx="${34 * s}" ry="7" fill="#000" opacity=".15"/>` +
-    `<path d="M${x - 7 * s} ${y + 2} Q${x - 12 * s} ${y - 60 * s} ${x} ${y - 118 * s}" stroke="#8b5a2b" stroke-width="${13 * s}" fill="none" stroke-linecap="round"/>` +
-    `<path d="M${x - 8 * s} ${y - 20} h${12 * s} M${x - 9 * s} ${y - 46} h${12 * s} M${x - 8 * s} ${y - 72} h${12 * s} M${x - 6 * s} ${y - 96} h${10 * s}" stroke="#6b4423" stroke-width="2.5"/>` +
-    `<path d="M${x - 6 * s} ${y - 30} q${5 * s} ${3 * s} ${10 * s} 0 M${x - 6 * s} ${y - 56} q${5 * s} ${3 * s} ${10 * s} 0 M${x - 6 * s} ${y - 82} q${5 * s} ${3 * s} ${10 * s} 0" stroke="#a67c52" stroke-width="1.5" fill="none" opacity=".8"/>` +
+    /* batang MELENGKUNG (bukan lurus) + sisik tumpang tindih */
+    `<path d="M${x - 7 * s} ${y + 2} Q${x - 14 * s} ${y - 60 * s} ${x} ${y - 118 * s}" stroke="#8b5a2b" stroke-width="${13 * s}" fill="none" stroke-linecap="round"/>` +
+    `<path d="M${x - 10 * s} ${y - 18} q${5 * s} ${-6 * s} ${11 * s} ${-2 * s} M${x - 11 * s} ${y - 42} q${5 * s} ${-6 * s} ${11 * s} ${-2 * s} M${x - 11 * s} ${y - 66} q${5 * s} ${-6 * s} ${11 * s} ${-2 * s} M${x - 9 * s} ${y - 90} q${5 * s} ${-6 * s} ${10 * s} ${-2 * s}" stroke="#6b4423" stroke-width="2.5" fill="none"/>` +
+    `<path d="M${x - 8 * s} ${y - 30} q${5 * s} ${3 * s} ${10 * s} 0 M${x - 8 * s} ${y - 54} q${5 * s} ${3 * s} ${10 * s} 0 M${x - 7 * s} ${y - 78} q${5 * s} ${3 * s} ${10 * s} 0 M${x - 5 * s} ${y - 100} q${4 * s} ${3 * s} ${8 * s} 0" stroke="#a67c52" stroke-width="1.5" fill="none" opacity=".8"/>` +
     fronds +
-    `<circle cx="${x - 8 * s}" cy="${y - 108 * s}" r="${8 * s}" fill="#6b4423"/><circle cx="${x + 8 * s}" cy="${y - 104 * s}" r="${8 * s}" fill="#6b4423"/><circle cx="${x}" cy="${y - 96 * s}" r="${8 * s}" fill="#7a4a21"/>` +
+    /* kelapa bulat berdetail: kilau + tangkai + bayangan */
+    `<circle cx="${x - 9 * s}" cy="${y - 106 * s}" r="${9 * s}" fill="#6b4423"/><circle cx="${x - 11 * s}" cy="${y - 109 * s}" r="2.5" fill="#a67c52"/><path d="M${x - 9 * s} ${y - 115 * s} q2 ${-4 * s} 5 ${-4 * s}" stroke="#1b7a3d" stroke-width="2" fill="none"/>` +
+    `<circle cx="${x + 9 * s}" cy="${y - 102 * s}" r="${9 * s}" fill="#6b4423"/><circle cx="${x + 7 * s}" cy="${y - 105 * s}" r="2.5" fill="#a67c52"/><path d="M${x + 9 * s} ${y - 111 * s} q-2 ${-4 * s} -5 ${-4 * s}" stroke="#1b7a3d" stroke-width="2" fill="none"/>` +
+    `<circle cx="${x}" cy="${y - 94 * s}" r="${9 * s}" fill="#7a4a21"/><circle cx="${x - 2 * s}" cy="${y - 97 * s}" r="2.5" fill="#a67c52"/>` +
     `<circle cx="${x - 8 * s}" cy="${y - 110 * s}" r="2.5" fill="#a67c52"/></g>`;
 }
+/* ---- Helper objek BESAR v6 (untuk 15 world) ---- */
+/* Pinus bersalju (dipindah dari sceneSnow agar bisa dipakai semua world). */
+function pine(x, y, s) {
+  return `<g><rect x="${x - 4 * s}" y="${y - 14 * s}" width="${8 * s}" height="${16 * s}" fill="#6b4423"/>` +
+    `<path d="M${x} ${y - 70 * s} L${x - 22 * s} ${y - 20 * s} L${x + 22 * s} ${y - 20 * s} Z" fill="#1b7a3d"/>` +
+    `<path d="M${x} ${y - 52 * s} L${x - 28 * s} ${y - 8 * s} L${x + 28 * s} ${y - 8 * s} Z" fill="#228b45"/>` +
+    `<path d="M${x} ${y - 70 * s} L${x - 12 * s} ${y - 48 * s} L${x + 12 * s} ${y - 48 * s} Z" fill="#fff" opacity=".85"/></g>`;
+}
+/* Paus BESAR: badan + ekor + sirip + mata + semburan air + perut. */
+function whale(x, y, s = 1, c = "#4361ee") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="26" rx="58" ry="7" fill="#000" opacity=".15"/>` +
+    `<path d="M-52 0 Q-52 -28 0 -28 Q52 -28 52 0 Q52 20 0 22 Q-52 20 -52 0" fill="${c}"/>` +
+    `<path d="M-52 2 Q0 22 52 2 Q40 26 0 26 Q-40 26 -52 2" fill="#8ecae6"/>` +
+    `<path d="M52 -4 L74 -20 L70 2 L76 12 Z" fill="${c}"/>` +
+    `<path d="M-20 -20 q10 -8 20 0 q-10 4 -20 0" fill="#2b3a67"/>` +
+    `<circle cx="34" cy="-12" r="4" fill="#222"/><circle cx="33" cy="-13" r="1.5" fill="#fff"/>` +
+    `<path d="M-8 -28 q-4 -10 0 -16 M2 -28 q0 -10 4 -14" stroke="#bde0fe" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+    `<circle cx="-2" cy="-46" r="3" fill="#bde0fe" opacity=".8"/><circle cx="6" cy="-52" r="2.5" fill="#bde0fe" opacity=".7"/><circle cx="-8" cy="-54" r="2" fill="#bde0fe" opacity=".6"/>` +
+    `<path d="M-30 6 q6 4 12 0 M-10 10 q6 4 12 0" stroke="#2b3a67" stroke-width="2" fill="none" opacity=".6"/></g>`;
+}
+/* Mercusuar BESAR: menara bergaris + ruang lampu + sinar + batu karang. */
+function lighthouse(x, y, s = 1, c = "#e63946") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="52" rx="46" ry="7" fill="#000" opacity=".15"/>` +
+    `<path d="M-22 52 L-14 -52 L14 -52 L22 52 Z" fill="#fff" stroke="#ccc" stroke-width="1.5"/>` +
+    `<path d="M-19 20 L19 20 L20 36 L-20 36 Z M-17 -12 L17 -12 L18 4 L-18 4 Z M-15 -44 L15 -44 L15 -28 L-15 -28 Z" fill="${c}"/>` +
+    `<rect x="-18" y="-68" width="36" height="18" rx="4" fill="#333"/>` +
+    `<circle cx="0" cy="-59" r="8" fill="#ffd93b"/><circle cx="0" cy="-59" r="13" fill="#ffd93b" opacity=".3"/>` +
+    `<path d="M0 -72 v-6 M-14 -72 l10 -5 M14 -72 l-10 -5" stroke="#333" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M18 -59 L70 -70 L70 -48 L18 -59 Z" fill="#ffd93b" opacity=".35"/>` +
+    `<path d="M-18 -59 L-70 -70 L-70 -48 L-18 -59 Z" fill="#ffd93b" opacity=".35"/>` +
+    `<ellipse cx="-30" cy="52" rx="18" ry="8" fill="#9c9c9c"/><ellipse cx="28" cy="52" rx="16" ry="7" fill="#777"/></g>`;
+}
+/* Penyelam: badan horizontal + tabung oksigen + sirip + gelembung. */
+function diver(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="26" ry="11" fill="#2b3a67"/>` +
+    `<circle cx="26" cy="-2" r="9" fill="#ffd93b"/><circle cx="26" cy="-2" r="6" fill="#bde0fe"/><circle cx="28" cy="-4" r="2" fill="#222"/>` +
+    `<rect x="-24" y="-14" width="26" height="9" rx="4" fill="#c0c0c0"/><circle cx="2" cy="-10" r="3" fill="#888"/>` +
+    `<path d="M-26 0 L-40 -8 L-40 8 Z" fill="#ff9f1c"/><path d="M-26 2 L-38 10 L-36 -2 Z" fill="#e63946"/>` +
+    `<path d="M-6 10 q-4 8 -10 10 M4 10 q0 9 -6 12" stroke="#2b3a67" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+    `<circle cx="34" cy="-14" r="2.5" fill="#fff" opacity=".8"/><circle cx="38" cy="-22" r="2" fill="#fff" opacity=".7"/><circle cx="30" cy="-24" r="2" fill="#fff" opacity=".6"/></g>`;
+}
+/* Karang bercabang: 3 cabang + polip + bayangan. */
+function coral(x, y, s = 1, c = "#ff6b6b") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="4" rx="26" ry="5" fill="#000" opacity=".12"/>` +
+    `<path d="M0 0 q-6 -24 2 -38 M0 0 q4 -30 14 -40 M0 0 q-12 -16 -20 -22 M0 0 q10 -18 20 -24" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+    `<path d="M0 0 q-6 -24 2 -38" stroke="#ff8fa3" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+    `<circle cx="2" cy="-38" r="3" fill="#fff" opacity=".8"/><circle cx="16" cy="-40" r="3" fill="#fff" opacity=".8"/><circle cx="-20" cy="-22" r="2.5" fill="#ffd93b"/><circle cx="20" cy="-24" r="2.5" fill="#ffd93b"/></g>`;
+}
+/* Kaktus saguaro BESAR: badan + 2 lengan + bunga + duri. */
+function cactus(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="52" rx="30" ry="6" fill="#000" opacity=".15"/>` +
+    `<rect x="-12" y="-70" width="24" height="122" rx="12" fill="#2e9e44"/>` +
+    `<path d="M-12 -40 q-22 0 -22 14 q0 12 10 12 M12 -30 q22 0 22 14 q0 12 -10 12" stroke="#2e9e44" stroke-width="14" fill="none" stroke-linecap="round"/>` +
+    `<path d="M-4 -60 v100 M4 -60 v100" stroke="#1b7a3d" stroke-width="2" fill="none" opacity=".7"/>` +
+    `<path d="M-12 -70 q12 -8 24 0" stroke="#37b24d" stroke-width="3" fill="none"/>` +
+    `<circle cx="0" cy="-76" r="7" fill="#ff4d6d"/><circle cx="-6" cy="-76" r="4" fill="#ff8fa3"/><circle cx="6" cy="-76" r="4" fill="#ff8fa3"/><circle cx="0" cy="-76" r="3" fill="#ffd93b"/>` +
+    `<path d="M-12 -20 l-4 -2 M12 -10 l4 -2 M-12 10 l-4 -2 M12 30 l4 -2" stroke="#1b7a3d" stroke-width="2" stroke-linecap="round"/></g>`;
+}
+/* Piramida BESAR: sisi terang/gelap + garis batu + matahari gurun. */
+function pyramid(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="52" rx="90" ry="8" fill="#000" opacity=".12"/>` +
+    `<path d="M0 -90 L88 52 L-88 52 Z" fill="#f4d58d"/>` +
+    `<path d="M0 -90 L88 52 L0 52 Z" fill="#e8c07a"/>` +
+    `<path d="M-60 20 h120 M-44 -12 h88 M-28 -44 h56 M-12 -68 h24" stroke="#d9a05b" stroke-width="2.5" fill="none"/>` +
+    `<path d="M0 -90 L-20 52 M0 -90 L20 52" stroke="#d9a05b" stroke-width="2" fill="none" opacity=".6"/>` +
+    `<circle cx="-52" cy="52" r="6" fill="#fff" opacity=".7"/><circle cx="60" cy="52" r="5" fill="#fff" opacity=".7"/></g>`;
+}
+/* Unta BESAR: 2 punuk + leher melengkung + kepala + kaki + ekor. */
+function camel(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="52" rx="52" ry="7" fill="#000" opacity=".14"/>` +
+    `<ellipse cx="0" cy="18" rx="46" ry="24" fill="#d9a05b"/>` +
+    `<circle cx="-18" cy="-8" r="16" fill="#d9a05b"/><circle cx="14" cy="-8" r="16" fill="#d9a05b"/>` +
+    `<path d="M38 -2 Q52 -26 44 -52 Q40 -64 30 -64" stroke="#d9a05b" stroke-width="15" fill="none" stroke-linecap="round"/>` +
+    `<ellipse cx="28" cy="-62" rx="13" ry="10" fill="#d9a05b"/>` +
+    `<circle cx="36" cy="-64" r="2.5" fill="#222"/><circle cx="35" cy="-65" r="1" fill="#fff"/>` +
+    `<ellipse cx="40" cy="-56" rx="4" ry="3" fill="#c98f2e"/><circle cx="41" cy="-56" r="1.2" fill="#5b3a1a"/>` +
+    `<path d="M24 -70 q6 -4 10 0" stroke="#8b5a2b" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+    `<path d="M-44 12 q-12 6 -8 18" stroke="#d9a05b" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="-52" cy="32" r="5" fill="#8b5a2b"/>` +
+    `<rect x="-34" y="34" width="10" height="18" fill="#d9a05b"/><rect x="-6" y="36" width="10" height="16" fill="#d9a05b"/><rect x="20" y="34" width="10" height="18" fill="#d9a05b"/>` +
+    `<path d="M-34 44 h10 M-6 44 h10 M20 44 h10" stroke="#8b5a2b" stroke-width="3"/>` +
+    `<path d="M-18 -8 q14 -6 28 0 M-30 6 q16 -6 32 0" stroke="#c98f2e" stroke-width="2" fill="none" opacity=".7"/></g>`;
+}
+/* Igloo BESAR: kubah balok es + pintu + asap + salju. */
+function igloo(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="42" rx="62" ry="7" fill="#000" opacity=".12"/>` +
+    `<path d="M-56 42 A56 52 0 0 1 56 42 Z" fill="#e0fbfc" stroke="#bde0fe" stroke-width="2"/>` +
+    `<path d="M-56 42 A56 52 0 0 1 56 42" fill="none" stroke="#90e0ef" stroke-width="2"/>` +
+    `<path d="M-40 -6 h80 M-50 14 h100 M-54 32 h108" stroke="#bde0fe" stroke-width="2" fill="none"/>` +
+    `<path d="M-20 -30 v24 M10 -36 v26 M-38 0 v16 M34 -4 v18" stroke="#bde0fe" stroke-width="2"/>` +
+    `<path d="M-14 42 v-22 q14 -8 28 0 v22 Z" fill="#8ecae6" stroke="#6aa8c9" stroke-width="2"/>` +
+    `<circle cx="0" cy="-30" r="6" fill="#fff" opacity=".9"/><circle cx="-30" cy="-12" r="5" fill="#fff" opacity=".8"/><circle cx="28" cy="-16" r="5" fill="#fff" opacity=".8"/></g>`;
+}
+/* Penguin: badan + perut putih + paruh + sayap + kaki. */
+function penguin(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="30" rx="22" ry="4" fill="#000" opacity=".15"/>` +
+    `<ellipse cx="0" cy="0" rx="20" ry="28" fill="#2b3a67"/>` +
+    `<ellipse cx="0" cy="6" rx="13" ry="20" fill="#fff"/>` +
+    `<circle cx="-6" cy="-16" r="2.5" fill="#fff"/><circle cx="6" cy="-16" r="2.5" fill="#fff"/><circle cx="-6" cy="-16" r="1.2" fill="#222"/><circle cx="6" cy="-16" r="1.2" fill="#222"/>` +
+    `<path d="M0 -12 L6 -9 L0 -6 Z" fill="#ff9f1c"/>` +
+    `<ellipse cx="-19" cy="2" rx="5" ry="13" fill="#1d2b53" transform="rotate(12 -19 2)"/><ellipse cx="19" cy="2" rx="5" ry="13" fill="#1d2b53" transform="rotate(-12 19 2)"/>` +
+    `<path d="M-8 28 h-6 l-2 5 h10 Z M8 28 h6 l2 5 h-10 Z" fill="#ff9f1c"/>` +
+    `<path d="M-4 -24 q4 -4 8 0" stroke="#1d2b53" stroke-width="2" fill="none"/></g>`;
+}
+/* Beruang kutub BESAR: badan + kepala + telinga + moncong + kaki. */
+function bear(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="42" rx="48" ry="7" fill="#000" opacity=".12"/>` +
+    `<ellipse cx="0" cy="14" rx="42" ry="26" fill="#fff" stroke="#e9ecef" stroke-width="2"/>` +
+    `<circle cx="34" cy="-12" r="16" fill="#fff" stroke="#e9ecef" stroke-width="2"/>` +
+    `<circle cx="22" cy="-24" r="5" fill="#fff" stroke="#e9ecef" stroke-width="1.5"/><circle cx="22" cy="-24" r="2.5" fill="#ffd93b"/>` +
+    `<circle cx="46" cy="-24" r="5" fill="#fff" stroke="#e9ecef" stroke-width="1.5"/><circle cx="46" cy="-24" r="2.5" fill="#ffd93b"/>` +
+    `<circle cx="40" cy="-14" r="2.5" fill="#222"/><circle cx="39" cy="-15" r="1" fill="#fff"/>` +
+    `<ellipse cx="48" cy="-4" rx="6" ry="4.5" fill="#e9ecef"/><circle cx="50" cy="-5" r="2" fill="#222"/>` +
+    `<path d="M44 0 q4 3 8 0" stroke="#adb5bd" stroke-width="2" fill="none"/>` +
+    `<rect x="-36" y="30" width="12" height="14" fill="#fff" stroke="#e9ecef" stroke-width="1.5"/><rect x="-4" y="32" width="12" height="12" fill="#fff" stroke="#e9ecef" stroke-width="1.5"/><rect x="24" y="30" width="12" height="14" fill="#fff" stroke="#e9ecef" stroke-width="1.5"/>` +
+    `<path d="M-40 6 q-10 6 -6 16" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/></g>`;
+}
+/* Manusia salju: 3 bola + wajah (ekspresi smile/frown) + topi + syal + tangan ranting. */
+function snowman(x, y, s = 1, expr = "smile") {
+  const mouth = expr === "frown"
+    ? `<path d="M-4 -22 q4 -3 8 0" stroke="#e63946" stroke-width="2" fill="none" stroke-linecap="round"/>`
+    : `<path d="M-4 -22 q4 3 8 0" stroke="#e63946" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const eyes = expr === "frown"
+    ? `<path d="M-6 -30 l5 2 M2 -28 l5 -2" stroke="#222" stroke-width="2" stroke-linecap="round"/>`
+    : `<circle cx="-4" cy="-28" r="2" fill="#222"/><circle cx="4" cy="-28" r="2" fill="#222"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="34" rx="24" ry="4" fill="#000" opacity=".12"/>` +
+    `<circle cx="0" cy="18" r="17" fill="#fff"/><circle cx="0" cy="-8" r="13" fill="#fff"/><circle cx="0" cy="-28" r="10" fill="#fff"/>` +
+    eyes + `<path d="M0 -26 L10 -24 L0 -22 Z" fill="#ff9f1c"/>` + mouth +
+    `<path d="M-8 -36 h16 l-3 -9 h-10 Z" fill="#e63946"/><rect x="-10" y="-38" width="20" height="4" fill="#c1440e"/>` +
+    `<rect x="-11" y="-17" width="22" height="6" rx="3" fill="#2ec4b6"/><path d="M8 -12 q6 2 4 10" stroke="#2ec4b6" stroke-width="4" fill="none"/>` +
+    `<path d="M-13 -6 L-26 -14 M13 -6 L26 -14" stroke="#8b5a2b" stroke-width="3" stroke-linecap="round"/>` +
+    `<circle cx="0" cy="12" r="2" fill="#222"/><circle cx="0" cy="20" r="2" fill="#222"/><circle cx="0" cy="-4" r="2" fill="#222"/></g>`;
+}
+/* Kereta lokomotif BESAR: badan + cerobong + jendela + roda + asap + gerbong. */
+function train(x, y, s = 1, c = "#e63946") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="34" rx="86" ry="6" fill="#000" opacity=".15"/>` +
+    `<rect x="-78" y="-6" width="52" height="30" rx="4" fill="#4361ee"/><rect x="-70" y="-2" width="14" height="12" fill="#bde0fe"/><rect x="-50" y="-2" width="14" height="12" fill="#bde0fe"/>` +
+    `<rect x="-22" y="-14" width="66" height="38" rx="8" fill="${c}"/>` +
+    `<rect x="-14" y="-8" width="18" height="14" fill="#bde0fe"/><rect x="12" y="-8" width="18" height="14" fill="#bde0fe"/>` +
+    `<rect x="44" y="-20" width="10" height="18" fill="#333"/><circle cx="49" cy="-24" r="6" fill="#333"/>` +
+    `<circle cx="49" cy="-34" r="5" fill="#fff" opacity=".8"/><circle cx="49" cy="-44" r="4" fill="#fff" opacity=".6"/><circle cx="49" cy="-52" r="3" fill="#fff" opacity=".5"/>` +
+    `<circle cx="40" cy="6" r="4" fill="#ffd93b"/>` +
+    `<circle cx="-58" cy="26" r="8" fill="#222"/><circle cx="-58" cy="26" r="3" fill="#888"/>` +
+    `<circle cx="-34" cy="26" r="8" fill="#222"/><circle cx="-34" cy="26" r="3" fill="#888"/>` +
+    `<circle cx="6" cy="26" r="8" fill="#222"/><circle cx="6" cy="26" r="3" fill="#888"/>` +
+    `<circle cx="32" cy="26" r="8" fill="#222"/><circle cx="32" cy="26" r="3" fill="#888"/>` +
+    `<path d="M-22 26 h56" stroke="#666" stroke-width="3"/></g>`;
+}
+/* Lampion festival: elips menyala + pita + jumbai + cahaya. */
+function lanternF(x, y, s = 1, c = "#e63946") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="0" r="24" fill="${c}" opacity=".25"/>` +
+    `<line x1="0" y1="-26" x2="0" y2="-18" stroke="#8b5a2b" stroke-width="2"/>` +
+    `<ellipse cx="0" cy="0" rx="16" ry="20" fill="${c}"/>` +
+    `<ellipse cx="0" cy="0" rx="8" ry="13" fill="#ffd93b" opacity=".75"/>` +
+    `<path d="M-8 -18 h16 M-8 18 h16" stroke="#ffd93b" stroke-width="3"/>` +
+    `<path d="M0 20 v10 M-3 30 h6" stroke="#ffd93b" stroke-width="2"/>` +
+    `<path d="M-16 -8 q-4 8 0 16 M16 -8 q4 8 0 16" stroke="#fff" stroke-width="1.5" fill="none" opacity=".6"/></g>`;
+}
+/* Bianglala BESAR: roda + kabin warna-warni + tiang. */
+function ferris(x, y, s = 1) {
+  let cabins = "";
+  const cols = ["#e63946", "#ff9f1c", "#2ec4b6", "#4361ee", "#b5179e", "#ff4d6d"];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+    const cx = Math.cos(a) * 52, cy = Math.sin(a) * 52;
+    cabins += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="#333"/>` +
+      `<rect x="${(cx - 8).toFixed(1)}" y="${(cy + 4).toFixed(1)}" width="16" height="12" rx="3" fill="${cols[i]}"/>`;
+  }
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="72" rx="56" ry="6" fill="#000" opacity=".12"/>` +
+    `<path d="M-30 72 L0 0 L30 72 Z" fill="none" stroke="#8b5a2b" stroke-width="5"/>` +
+    `<circle cx="0" cy="0" r="56" fill="none" stroke="#4361ee" stroke-width="4"/>` +
+    `<circle cx="0" cy="0" r="30" fill="none" stroke="#4361ee" stroke-width="3"/>` +
+    `<path d="M-56 0 h112 M0 -56 v112 M-40 -40 L40 40 M40 -40 L-40 40" stroke="#4361ee" stroke-width="2.5"/>` +
+    cabins + `<circle cx="0" cy="0" r="8" fill="#ffd93b" stroke="#e8a100" stroke-width="2"/></g>`;
+}
+/* Kincir angin BESAR: menara + 4 baling + jendela. */
+function windmill(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="52" rx="34" ry="6" fill="#000" opacity=".14"/>` +
+    `<path d="M-16 52 L-8 -40 L8 -40 L16 52 Z" fill="#ffe8c2" stroke="#d9a05b" stroke-width="2"/>` +
+    `<path d="M-8 -40 L8 -40 L12 -52 L-12 -52 Z" fill="#e63946"/>` +
+    `<rect x="-5" y="20" width="10" height="16" rx="2" fill="#8b5a2b"/><rect x="-6" y="-20" width="12" height="12" fill="#bde0fe"/>` +
+    `<g transform="rotate(25 0 -52)"><path d="M0 -52 L-8 -92 L0 -84 L8 -92 Z" fill="#fff" stroke="#ccc" stroke-width="1.5"/><path d="M0 -52 L-8 -12 L0 -20 L8 -12 Z" fill="#fff" stroke="#ccc" stroke-width="1.5"/><path d="M0 -52 L-40 -60 L-32 -52 L-40 -44 Z" fill="#fff" stroke="#ccc" stroke-width="1.5"/><path d="M0 -52 L40 -60 L32 -52 L40 -44 Z" fill="#fff" stroke="#ccc" stroke-width="1.5"/></g>` +
+    `<circle cx="0" cy="-52" r="6" fill="#ffd93b" stroke="#e8a100" stroke-width="2"/></g>`;
+}
+/* Lumbung BESAR: badan + atap + pintu silang + jendela. */
+function barn(x, y, s = 1, c = "#c1440e") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="52" rx="56" ry="6" fill="#000" opacity=".14"/>` +
+    `<path d="M-52 0 L0 -44 L52 0 Z" fill="#a4133c"/>` +
+    `<rect x="-52" y="0" width="104" height="52" fill="${c}"/>` +
+    `<rect x="-16" y="16" width="32" height="36" fill="#8b5a2b"/>` +
+    `<path d="M-16 16 L16 52 M16 16 L-16 52" stroke="#6b4423" stroke-width="3"/>` +
+    `<rect x="-40" y="8" width="18" height="18" fill="#bde0fe"/><rect x="22" y="8" width="18" height="18" fill="#bde0fe"/>` +
+    `<path d="M-52 0 h104" stroke="#8b5a2b" stroke-width="3"/></g>`;
+}
+/* Kios pasar BESAR: tenda garis + meja + papan nama. */
+function stall(x, y, s = 1, aw = "#e63946", wall = "#ffe8c2") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="62" rx="66" ry="6" fill="#000" opacity=".14"/>` +
+    `<rect x="-60" y="-20" width="120" height="80" fill="${wall}" stroke="#8b5a2b" stroke-width="3"/>` +
+    `<path d="M-68 -20 h136 l-10 -26 h-116 Z" fill="${aw}"/>` +
+    `<path d="M-68 -20 h136" stroke="#fff" stroke-width="2"/>` +
+    `<rect x="-60" y="40" width="120" height="10" fill="#a67c52"/>` +
+    `<rect x="-44" y="-52" width="88" height="18" rx="5" fill="#fff" stroke="#8b5a2b" stroke-width="2"/>` +
+    `<text x="0" y="-39" font-size="12" font-weight="900" text-anchor="middle" fill="#c1440e">SEGAR</text></g>`;
+}
+/* Tenda sirkus BESAR: kerucut garis + bendera + pintu. */
+function tent(x, y, s = 1, c = "#e63946") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="52" rx="62" ry="6" fill="#000" opacity=".14"/>` +
+    `<path d="M-60 52 L0 -60 L60 52 Z" fill="${c}"/>` +
+    `<path d="M-60 52 L0 -60 L-20 52 Z" fill="#fff" opacity=".85"/>` +
+    `<path d="M20 52 L0 -60 L40 52 Z" fill="#fff" opacity=".5"/>` +
+    `<path d="M-60 52 L60 52" stroke="#8b5a2b" stroke-width="3"/>` +
+    `<path d="M-12 52 v-26 q12 -8 24 0 v26 Z" fill="#8b5a2b"/>` +
+    `<line x1="0" y1="-60" x2="0" y2="-76" stroke="#8b5a2b" stroke-width="3"/>` +
+    `<path d="M0 -76 h20 l-5 6 5 6 h-20 Z" fill="#ffd93b"/>` +
+    `<circle cx="-40" cy="20" r="5" fill="#ffd93b"/><circle cx="40" cy="20" r="5" fill="#ffd93b"/></g>`;
+}
+/* Gunung berapi BESAR: kerucut + lava + asap + batu. */
+function volcano(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="52" rx="92" ry="8" fill="#000" opacity=".12"/>` +
+    `<path d="M-88 52 L-24 -52 L24 -52 L88 52 Z" fill="#6c757d"/>` +
+    `<path d="M-24 -52 L24 -52 L0 -20 Z" fill="#ff6b35"/>` +
+    `<path d="M-10 -40 q-4 20 2 34 q-2 12 0 20" stroke="#ff6b35" stroke-width="6" fill="none" stroke-linecap="round"/>` +
+    `<path d="M8 -40 q4 16 -2 28" stroke="#ffd93b" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+    `<circle cx="0" cy="-62" r="8" fill="#adb5bd" opacity=".8"/><circle cx="-10" cy="-74" r="6" fill="#adb5bd" opacity=".7"/><circle cx="10" cy="-76" r="5" fill="#adb5bd" opacity=".7"/>` +
+    `<path d="M-60 52 q20 -10 40 0 q20 -10 40 0" stroke="#495057" stroke-width="2" fill="none" opacity=".7"/></g>`;
+}
+/* Planet bercincin: bola + cincin + kawah + kilau. */
+function planet(x, y, r = 40, c = "#ff6b6b") {
+  return `<g><circle cx="${x}" cy="${y}" r="${r + 8}" fill="${c}" opacity=".2"/>` +
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>` +
+    `<ellipse cx="${x}" cy="${y}" rx="${r * 1.6}" ry="${r * 0.38}" fill="none" stroke="#ffd93b" stroke-width="4" transform="rotate(-18 ${x} ${y})"/>` +
+    `<circle cx="${x - r * 0.4}" cy="${y - r * 0.3}" r="${r * 0.18}" fill="#fff" opacity=".5"/>` +
+    `<circle cx="${x + r * 0.3}" cy="${y + r * 0.35}" r="${r * 0.14}" fill="#000" opacity=".15"/>` +
+    `<circle cx="${x + r * 0.45}" cy="${y - r * 0.2}" r="${r * 0.1}" fill="#000" opacity=".12"/></g>`;
+}
+/* Roket: badan + jendela + sirip + api. */
+function rocket(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -34 Q14 -10 12 14 L-12 14 Q-14 -10 0 -34" fill="#fff" stroke="#ccc" stroke-width="2"/>` +
+    `<circle cx="0" cy="-6" r="8" fill="#bde0fe" stroke="#4361ee" stroke-width="2"/>` +
+    `<path d="M-12 8 L-24 22 L-12 16 Z" fill="#e63946"/><path d="M12 8 L24 22 L12 16 Z" fill="#e63946"/>` +
+    `<path d="M-6 14 Q0 34 6 14 Z" fill="#ff9f1c"/><path d="M-3 14 Q0 26 3 14 Z" fill="#ffd93b"/></g>`;
+}
+/* Astronot: helm kaca + badan putih + ransel + selang. */
+function astronaut(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-14" r="14" fill="#fff" stroke="#ccc" stroke-width="2"/>` +
+    `<circle cx="0" cy="-14" r="9" fill="#bde0fe"/><circle cx="-3" cy="-16" r="2.5" fill="#222"/><circle cx="4" cy="-16" r="2.5" fill="#222"/><path d="M-3 -9 q3 2 6 0" stroke="#222" stroke-width="1.8" fill="none"/>` +
+    `<rect x="-14" y="-2" width="28" height="24" rx="8" fill="#fff" stroke="#ccc" stroke-width="2"/>` +
+    `<rect x="-18" y="0" width="6" height="16" rx="3" fill="#4361ee"/><rect x="12" y="0" width="6" height="16" rx="3" fill="#4361ee"/>` +
+    `<path d="M-8 22 q-6 10 -2 16 M8 22 q6 10 2 16" stroke="#fff" stroke-width="5" stroke-linecap="round"/>` +
+    `<rect x="-6" y="-2" width="12" height="8" rx="2" fill="#ff9f1c"/><circle cx="0" cy="2" r="2" fill="#e63946"/></g>`;
+}
+/* Satelit: badan + panel surya + antena. */
+function satellite(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-16" y="-8" width="32" height="16" rx="3" fill="#c0c0c0"/>` +
+    `<rect x="-34" y="-5" width="16" height="10" fill="#4361ee"/><rect x="18" y="-5" width="16" height="10" fill="#4361ee"/>` +
+    `<circle cx="0" cy="-14" r="4" fill="#ff9f1c"/><path d="M0 -14 v-8" stroke="#888" stroke-width="2"/></g>`;
+}
+/* UFO: kubah + piring + lampu. */
+function ufo(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="34" ry="12" fill="#c0c0c0"/>` +
+    `<ellipse cx="0" cy="-4" rx="26" ry="8" fill="#8ecae6"/>` +
+    `<path d="M-14 -6 A14 12 0 0 1 14 -6 Z" fill="#bde0fe" opacity=".9"/>` +
+    `<circle cx="-20" cy="2" r="3" fill="#ffd93b"/><circle cx="0" cy="6" r="3" fill="#ff4d6d"/><circle cx="20" cy="2" r="3" fill="#2ec4b6"/>` +
+    `<circle cx="-8" cy="-12" r="2.5" fill="#2e9e44"/><circle cx="6" cy="-14" r="2" fill="#2e9e44"/></g>`;
+}
+/* Bintang laut: 5 lengan + bintik. */
+function starfish(x, y, s = 1, c = "#ff6b6b") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -14 L4 -4 L14 -4 L6 2 L9 12 L0 6 L-9 12 L-6 2 L-14 -4 L-4 -4 Z" fill="${c}"/>` +
+    `<circle cx="0" cy="-2" r="2" fill="#fff" opacity=".7"/><circle cx="-5" cy="3" r="1.5" fill="#fff" opacity=".6"/><circle cx="5" cy="3" r="1.5" fill="#fff" opacity=".6"/></g>`;
+}
+/* Kerang: kipas bergaris + kilau. */
+function shell(x, y, s = 1, c = "#ff9f1c") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14 4 A14 14 0 0 1 14 4 Z" fill="${c}"/>` +
+    `<path d="M-14 4 A14 14 0 0 1 14 4" fill="none" stroke="#fff" stroke-width="1.5"/>` +
+    `<path d="M-7 4 L-10 -8 M0 4 L0 -10 M7 4 L10 -8" stroke="#fff" stroke-width="1.5" opacity=".7"/>` +
+    `<circle cx="-4" cy="-2" r="1.5" fill="#fff" opacity=".8"/></g>`;
+}
+/* Kepiting: badan + capit + kaki + mata bertangkai. */
+function crab(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="10" rx="16" ry="4" fill="#000" opacity=".12"/>` +
+    `<ellipse cx="0" cy="0" rx="16" ry="11" fill="#e63946"/>` +
+    `<circle cx="-20" cy="-6" r="6" fill="#e63946"/><circle cx="20" cy="-6" r="6" fill="#e63946"/>` +
+    `<path d="M-8 -10 v-6 M8 -10 v-6" stroke="#e63946" stroke-width="3"/><circle cx="-8" cy="-18" r="3" fill="#fff"/><circle cx="-8" cy="-18" r="1.5" fill="#222"/><circle cx="8" cy="-18" r="3" fill="#fff"/><circle cx="8" cy="-18" r="1.5" fill="#222"/>` +
+    `<path d="M-14 4 L-24 10 M-14 8 L-22 14 M14 4 L24 10 M14 8 L22 14" stroke="#e63946" stroke-width="2.5" stroke-linecap="round"/>` +
+    `<path d="M-6 6 q6 3 12 0" stroke="#8b5a2b" stroke-width="2" fill="none"/></g>`;
+}
+/* Bola pantai: panel warna + garis. */
+function beachBall(x, y, r = 24) {
+  return `<g><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#ccc" stroke-width="2"/>` +
+    `<path d="M${x} ${y - r} A${r} ${r} 0 0 1 ${x + r * 0.83} ${y - r * 0.55} L${x} ${y} Z" fill="#e63946"/>` +
+    `<path d="M${x} ${y - r} A${r} ${r} 0 0 0 ${x - r * 0.83} ${y - r * 0.55} L${x} ${y} Z" fill="#4361ee"/>` +
+    `<path d="M${x - r * 0.83} ${y + r * 0.55} A${r} ${r} 0 0 0 ${x + r * 0.83} ${y + r * 0.55} L${x} ${y} Z" fill="#ffd93b"/></g>`;
+}
+/* Papan selancar: papan + sirip + garis. */
+function surfboard(x, y, s = 1, c = "#2ec4b6") {
+  return `<g transform="translate(${x} ${y}) rotate(-28) scale(${s})"><ellipse cx="0" cy="0" rx="34" ry="9" fill="${c}" stroke="#fff" stroke-width="2"/>` +
+    `<path d="M-20 -4 q20 -6 40 0" stroke="#fff" stroke-width="2" fill="none"/>` +
+    `<path d="M-6 6 L-10 14 L-2 12 Z" fill="#fff"/></g>`;
+}
+/* Rak buku: 3 tingkat buku warna-warni. */
+function bookshelf(x, y, s = 1) {
+  let out = `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-56" y="-70" width="112" height="120" fill="#8b5a2b"/>`;
+  const cols = ["#e63946", "#4361ee", "#2ec4b6", "#ff9f1c", "#b5179e", "#2e9e44"];
+  for (let r = 0; r < 3; r++) {
+    let bx = -50;
+    for (let i = 0; i < 6; i++) {
+      const w = 13, h = 28 + ((i + r) % 3) * 4;
+      out += `<rect x="${bx}" y="${-64 + r * 40 + (34 - h)}" width="${w}" height="${h}" fill="${cols[(i + r) % 6]}"/><rect x="${bx}" y="${-64 + r * 40 + (34 - h) + 5}" width="${w}" height="3" fill="#fff" opacity=".5"/>`;
+      bx += w + 3;
+    }
+    out += `<rect x="-52" y="${-28 + r * 40}" width="104" height="5" fill="#a67c52"/>`;
+  }
+  return out + `</g>`;
+}
+/* Meja sekolah: meja + buku + pensil. */
+function desk(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-55" y="-6" width="110" height="12" fill="#a67c52"/>` +
+    `<rect x="-47" y="6" width="8" height="40" fill="#8b5a2b"/><rect x="39" y="6" width="8" height="40" fill="#8b5a2b"/>` +
+    `<rect x="-38" y="-24" width="30" height="18" rx="2" fill="#fff" stroke="#ccc" stroke-width="1.5"/>` +
+    `<rect x="2" y="-20" width="26" height="14" rx="2" fill="#ff9f1c" stroke="#ccc" stroke-width="1.5"/>` +
+    `<rect x="34" y="-16" width="6" height="10" rx="2" fill="#ffd93b" transform="rotate(20 37 -11)"/></g>`;
+}
+/* Papan tulis: hijau + tulisan kapur + bingkai. */
+function chalkboard(x, y, s = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-80" y="-40" width="160" height="80" rx="6" fill="#2e5e3f" stroke="#8b5a2b" stroke-width="5"/>` +
+    `<text x="0" y="-6" font-size="18" font-weight="900" text-anchor="middle" fill="#fff">2 + 2 = 4</text>` +
+    `<text x="0" y="20" font-size="13" font-weight="700" text-anchor="middle" fill="#ffd93b">SELISIH</text></g>`;
+}
+/* Globe meja: bola + daratan + dudukan. */
+function globe(x, y, s = 1, c = "#219ebc") {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-8" r="17" fill="${c}"/>` +
+    `<path d="M-10 -14 q10 -8 20 0 q-4 10 -10 12 q-6 -4 -10 -12" fill="#2e9e44"/>` +
+    `<path d="M-12 2 q8 6 16 0" stroke="#2e9e44" stroke-width="3" fill="none"/>` +
+    `<rect x="-3" y="8" width="6" height="10" fill="#8b5a2b"/><ellipse cx="0" cy="20" rx="12" ry="3.5" fill="#6b4423"/></g>`;
+}
+/* Mawar besar berpola: kelopak + pola garis (pola A) / bintik (pola B). */
+function rose(x, y, pat = "a") {
+  const c = "#ff4d6d";
+  let p = "";
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+    p += `<ellipse cx="${(x + Math.cos(a) * 15).toFixed(1)}" cy="${(y + Math.sin(a) * 15).toFixed(1)}" rx="8" ry="12" fill="${c}" transform="rotate(${(i * 45).toFixed(0)} ${(x + Math.cos(a) * 15).toFixed(1)} ${(y + Math.sin(a) * 15).toFixed(1)})"/>`;
+  }
+  const deco = pat === "a"
+    ? `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/>`
+    : `<circle cx="${x - 5}" cy="${y - 4}" r="2.5" fill="#fff"/><circle cx="${x + 5}" cy="${y + 3}" r="2.5" fill="#fff"/><circle cx="${x + 4}" cy="${y - 6}" r="2" fill="#fff"/>`;
+  return `<g><ellipse cx="${x}" cy="${y + 40}" rx="16" ry="4" fill="#000" opacity=".12"/>` +
+    `<path d="M${x} ${y + 8} q-4 14 0 30" stroke="#2e9e44" stroke-width="4" fill="none"/>` + p +
+    `<circle cx="${x}" cy="${y}" r="8" fill="#ffd93b"/>` + deco + `</g>`;
+}
+
 /* Payung pantai BESAR berdetail: panel garis-garis + gagang + bayangan + ujung. */
 function umbrellaBig(x, y, s, c1, c2) {
   const r = 74 * s, h = r * 0.85;
@@ -1108,6 +1473,8 @@ function sceneOcean(side) {
   // kawanan ikan kecil (identik)
   let school = "";
   for (let i = 0; i < 6; i++) school += fish(120 + i * 26, 90 + (i % 3) * 18, 0.55, pick(S, ["#ffd93b", "#ff9f1c", "#ff4d6d"]), i % 2 ? -1 : 1);
+  let school2 = "";
+  for (let i = 0; i < 5; i++) school2 += fish(220 + i * 26, 195 + (i % 3) * 16, 0.55, ["#ffd93b", "#ff9f1c", "#ff4d6d", "#4361ee", "#b5179e"][i], i % 2 ? -1 : 1);
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
     gradDef(`sky${side}ocean`, [[0, "#0077b6"], [0.5, "#0096c7"], [1, "#48cae4"]]) +
     `<rect width="560" height="360" fill="url(#sky${side}ocean)"/>` +
@@ -1117,7 +1484,7 @@ function sceneOcean(side) {
     `<path d="M120 0 L180 0 L150 200 L100 200 Z" fill="#fff" opacity=".12"/>` +
     `<path d="M380 0 L440 0 L420 220 L360 220 Z" fill="#fff" opacity=".12"/>` +
     `<g transform="translate(400 80)"><ellipse cx="0" cy="0" rx="55" ry="24" fill="#4361ee"/><ellipse cx="0" cy="8" rx="48" ry="14" fill="#8ecae6"/><path d="M-52 -4 L-72 -18 L-70 2 L-74 14 Z" fill="#4361ee"/><circle cx="38" cy="-6" r="4" fill="#222"/><circle cx="37" cy="-7" r="1.5" fill="#fff"/><path d="M28 -2 q10 6 20 0" stroke="#2b3a67" stroke-width="2" fill="none"/><path d="M-10 -22 q4 -8 0 -12" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/><circle cx="-6" cy="-36" r="3" fill="#fff" opacity=".7"/><circle cx="0" cy="-44" r="2.5" fill="#fff" opacity=".6"/></g>` +
-    school +
+    school + school2 +
     /* v5: isi pita tengah — kelp tinggi + kawanan ikan + kolom gelembung */
     `<g stroke="#2e9e44" stroke-width="5" fill="none" stroke-linecap="round"><path d="M240 320 q-8 -20 0 -40 q8 -18 0 -30"/><path d="M460 320 q8 -22 0 -44 q-8 -20 0 -36"/><path d="M150 320 q-6 -18 0 -34 q6 -14 0 -24"/></g>` +
     `<g stroke="#37b24d" stroke-width="3" fill="none" stroke-linecap="round"><path d="M248 320 q-6 -20 0 -38 M452 320 q6 -20 0 -38"/></g>` +
@@ -1638,34 +2005,2114 @@ const BASE_LEVELS = [
     { id: "person", x: 500, y: 295, r: 26, type: "hilang", label: "Penonton hilang" },
   ]},
 ];
-/* ---------------- Generator varian prosedural (v5) ----------------
-   Tiap template dasar menghasilkan 5 varian lewat seed:
-   - palet berbeda (filter hue-rotate + saturasi, diterapkan identik ke
-     panel A dan B sehingga semua perbedaan tetap valid),
-   - tata letak cermin (varian Senja & Rimba dicerminkan horizontal;
-     koordinat perbedaan ikut dicerminkan, teks dibalik balik agar tetap
-     terbaca — lihat flipSVG),
-   - dekorasi berbeda (VSEED menggeser awan/burung/bunga/filler seeded).
-   Hasil: 21 × 5 = 105 adegan, 1005 perbedaan, 105 kartu pos. */
-const VARIANTS = [
-  { suf: "", hue: "", seed: 0, flip: false },
-  { suf: " Senja", hue: "hue-rotate(18deg) saturate(1.25)", seed: 1, flip: true },
-  { suf: " Fajar", hue: "hue-rotate(-30deg) saturate(1.15)", seed: 2, flip: false },
-  { suf: " Rimba", hue: "hue-rotate(80deg) saturate(1.05)", seed: 3, flip: true },
-  { suf: " Beku", hue: "hue-rotate(150deg) saturate(.9) brightness(1.08)", seed: 4, flip: false },
+/* ---------------- Engine adegan data-driven (v6) ----------------
+   Adegan baru didefinisikan sebagai DAFTAR ELEMEN + DAFTAR PERBEDAAN,
+   bukan fungsi gambar tangan. Tiap elemen punya id; tiap perbedaan
+   menunjuk elemen itu dan menyatakan JENIS-nya — engine yang menerapkan
+   perubahan di panel B:
+   hilang → elemen hanya di A (onlyA) • tambah → hanya di B (onlyB) •
+   warna → cB • ukuran → sB • pindah → xB/yB • rotasi → rotB •
+   cermin → flipB • bentuk → kB • jumlah → nB • pola → patB •
+   bayangan → sh/shSide • ekspresi → exprB.
+   Langit tiap world didefinisikan EKSPLISIT (stops) — TIDAK ADA
+   hue-rotate di mana pun (itu penyebab langit pantai kuning-hijau di v5).
+   Tiap adegan WAJIB punya objek besar di TENGAH panel (zona tengah
+   x 160–400, y 100–260) — diperiksa otomatis oleh uji. */
+function el(k, x, y, o) { return Object.assign({ k, x, y }, o || {}); }
+function df(id, type, label, r, x, y) { return { id, type, label, r, x, y }; }
+function skyEl(stops, o) { return el("sky", 0, 0, Object.assign({ stops }, o || {})); }
+
+const DRAW = {
+  sky(e, B) {
+    const id = "g" + (e.w || "x");
+    const stops = e.stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("");
+    let out = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops}</linearGradient></defs><rect width="560" height="360" fill="url(#${id})"/>`;
+    if (e.stars) { const S = rng(seedOf("stars" + (e.w || "x"))); for (let i = 0; i < 26; i++) out += sparkle(20 + S() * 520, 10 + S() * 150, 0.4 + S() * 0.6); }
+    if (e.moon) out += moonFace(e.moon.x, e.moon.y, e.moon.r);
+    else if (e.sun) { const ex = (B && e.sun.exprB) ? e.sun.exprB : e.sun.expr; out += sunFace(e.sun.x, e.sun.y, e.sun.r, e.sun.c || "#ffd93b", ex || "smile"); }
+    return out;
+  },
+  rect(e) { return `<rect x="${e.x - e.w / 2}" y="${e.y - e.h / 2}" width="${e.w}" height="${e.h}" fill="${e.c}"${e.rx ? ` rx="${e.rx}"` : ""}/>`; },
+  raw(e) { return e.svg; },
+  text(e) { return `<text x="${e.x}" y="${e.y}" font-size="${e.fs || 16}" font-weight="900" text-anchor="middle" fill="${e.c || "#2b2118"}">${e.txt}</text>`; },
+  cloud(e) { return cloud(e.x, e.y, e.s || 1, e.o ?? 0.95); },
+  bird(e) { return bird(e.x, e.y, e.s || 1, e.c || "#33415c"); },
+  birds(e) { const S = rng(seedOf("birds" + e.id)); let out = ""; for (let i = 0; i < (e.n || 3); i++) out += bird(e.x + i * 46 + S() * 10, e.y + (i % 2) * 26 + S() * 8, 0.8 + S() * 0.4, e.c || "#33415c"); return out; },
+  kite(e) { return kite(e.x, e.y, e.s || 1, e.c || "#e63946", e.c2 || "#ffd93b"); },
+  plane(e) { return plane(e.x, e.y, e.s || 1, e.c || "#e63946"); },
+  balloon(e) { return balloon(e.x, e.y, e.s || 1, e.c || "#ff6b6b", e.c2 || "#ffd93b"); },
+  flower(e) { return flower(e.x, e.y, e.c || "#ff4d6d"); },
+  flowers(e) { const S = rng(seedOf("flw" + e.id)); let out = ""; const cols = ["#ff4d6d", "#ffd93b", "#b5179e", "#ff9f1c", "#fff"]; for (let i = 0; i < (e.n || 5); i++) out += flower(e.x + i * 34, e.y + (i % 2) * 14, cols[Math.floor(S() * cols.length)]); return out; },
+  tuft(e) { return grassTuft(e.x, e.y, e.s || 1); },
+  tree(e) { return tree(e.x, e.y, e.s || 1, e.c || "#2e9e44", e.c2 || "#37b24d", e.fruit || null); },
+  pine(e) { return pine(e.x, e.y, e.s || 1); },
+  palm(e) { return palmBig(e.x, e.y, e.s || 1); },
+  umb(e) { return umbrellaBig(e.x, e.y, e.s || 1, e.c || "#e63946", "#fff"); },
+  castle(e) { return sandcastle(e.x, e.y, e.s || 1); },
+  boat(e) { return boatBig(e.x, e.y, e.s || 1, e.c || "#8b5a2b"); },
+  hill(e) { return bigHill(e.x, e.y, e.w, e.h, e.c || "#7ec850", e.c2 || "#5cb531"); },
+  wave(e) { return bigWave(e.x, e.y, e.w, e.c || "#8ecae6"); },
+  grass(e) { return bigGrass(e.x, e.y, e.s || 1); },
+  bush(e) { return bigBush(e.x, e.y, e.s || 1, e.c || "#37b24d"); },
+  bflower(e) { return bigFlower(e.x, e.y, e.c || "#ff4d6d"); },
+  rock(e) { return rock(e.x, e.y, e.s || 1, e.c || "#9c9c9c"); },
+  mush(e) { return mush(e.x, e.y, e.s || 1, e.c || "#e63946"); },
+  butterfly(e) { return butterfly(e.x, e.y, e.c || "#ff9f1c", e.s || 1); },
+  fish(e) { return fish(e.x, e.y, e.s || 1, e.c || "#ff9f1c", e.flip || 1); },
+  school(e) { const S = rng(seedOf("sch" + e.id)); let out = ""; const cols = ["#ffd93b", "#ff9f1c", "#ff4d6d", "#4361ee"]; for (let i = 0; i < (e.n || 5); i++) out += fish(e.x + i * 30, e.y + (i % 3) * 18, 0.55, cols[i % 4], i % 2 ? -1 : 1); return out; },
+  sun(e, B) { const ex = (B && e.exprB) ? e.exprB : (e.expr || "smile"); return sunFace(e.x, e.y, e.r || 30, e.c || "#ffd93b", ex); },
+  moon(e) { return moonFace(e.x, e.y, e.r || 26); },
+  giraffe(e) { return giraffe(e.x, e.y, e.s || 1, "#8b5a2b", e.pat || "a"); },
+  elephant(e) { return elephant(e.x, e.y, e.s || 1, e.r || 18); },
+  lion(e) { return lion(e.x, e.y, e.s || 1); },
+  zebra(e) { return zebra(e.x, e.y, e.s || 1, e.flip || 1); },
+  whale(e) { return whale(e.x, e.y, e.s || 1, e.c || "#4361ee"); },
+  lighthouse(e) { return lighthouse(e.x, e.y, e.s || 1, e.c || "#e63946"); },
+  diver(e) { return diver(e.x, e.y, e.s || 1); },
+  coral(e) { return coral(e.x, e.y, e.s || 1, e.c || "#ff6b6b"); },
+  cactus(e) { return cactus(e.x, e.y, e.s || 1); },
+  pyramid(e) { return pyramid(e.x, e.y, e.s || 1); },
+  camel(e) { return camel(e.x, e.y, e.s || 1); },
+  igloo(e) { return igloo(e.x, e.y, e.s || 1); },
+  penguin(e) { return penguin(e.x, e.y, e.s || 1); },
+  bear(e) { return bear(e.x, e.y, e.s || 1); },
+  snowman(e, B) { const ex = (B && e.exprB) ? e.exprB : (e.expr || "smile"); return snowman(e.x, e.y, e.s || 1, ex); },
+  train(e) { return train(e.x, e.y, e.s || 1, e.c || "#e63946"); },
+  lantern(e) { return lanternF(e.x, e.y, e.s || 1, e.c || "#e63946"); },
+  ferris(e) { return ferris(e.x, e.y, e.s || 1); },
+  windmill(e) { return windmill(e.x, e.y, e.s || 1); },
+  barn(e) { return barn(e.x, e.y, e.s || 1, e.c || "#c1440e"); },
+  stall(e) { return stall(e.x, e.y, e.s || 1, e.c || "#e63946", e.c2 || "#ffe8c2"); },
+  tent(e) { return tent(e.x, e.y, e.s || 1, e.c || "#e63946"); },
+  volcano(e) { return volcano(e.x, e.y, e.s || 1); },
+  planet(e) { return planet(e.x, e.y, e.r || 40, e.c || "#ff6b6b"); },
+  rocket(e) { return rocket(e.x, e.y, e.s || 1); },
+  astronaut(e) { return astronaut(e.x, e.y, e.s || 1); },
+  satellite(e) { return satellite(e.x, e.y, e.s || 1); },
+  ufo(e) { return ufo(e.x, e.y, e.s || 1); },
+  starfish(e) { return starfish(e.x, e.y, e.s || 1, e.c || "#ff6b6b"); },
+  shell(e) { return shell(e.x, e.y, e.s || 1, e.c || "#ff9f1c"); },
+  crab(e) { return crab(e.x, e.y, e.s || 1); },
+  surf(e) { return surfboard(e.x, e.y, e.s || 1, e.c || "#2ec4b6"); },
+  ball(e) { return beachBall(e.x, e.y, e.r || 24); },
+  stars(e) { const S = rng(seedOf("st" + e.id)); let out = ""; for (let i = 0; i < (e.n || 8); i++) out += sparkle(e.x + S() * 120, e.y + S() * 60, 0.5 + S() * 0.6); return out; },
+  bunting(e) { return bunting(e.y, e.c || "#e63946", e.c2 || "#4361ee"); },
+  flakes(e) { const S = rng(seedOf("fl" + e.id)); let out = ""; for (let i = 0; i < (e.n || 10); i++) out += `<circle cx="${(e.x + S() * 140).toFixed(0)}" cy="${(e.y + S() * 80).toFixed(0)}" r="${(1.5 + S() * 2).toFixed(1)}" fill="#fff" opacity=".9"/>`; return out; },
+  bubbles(e) { const S = rng(seedOf("bu" + e.id)); let out = ""; for (let i = 0; i < (e.n || 6); i++) out += `<circle cx="${(e.x + S() * 60).toFixed(0)}" cy="${(e.y + S() * 80).toFixed(0)}" r="${(2 + S() * 3).toFixed(1)}" fill="#fff" opacity=".7"/>`; return out; },
+  bookshelf(e) { return bookshelf(e.x, e.y, e.s || 1); },
+  desk(e) { return desk(e.x, e.y, e.s || 1); },
+  chalkboard(e) { return chalkboard(e.x, e.y, e.s || 1); },
+  globe(e) { return globe(e.x, e.y, e.s || 1, e.c || "#219ebc"); },
+  rose(e) { return rose(e.x, e.y, e.pat || "a"); },
+};
+
+function drawEl(e, side) {
+  const B = side === "B";
+  if (e.onlyB && !B) return "";
+  if (e.onlyA && B) return "";
+  const kind = (B && e.kB) ? e.kB : e.k;
+  const e2 = { ...e, k: kind };
+  if (B) {
+    if (e.xB !== undefined) e2.x = e.xB;
+    if (e.yB !== undefined) e2.y = e.yB;
+    if (e.sB !== undefined) e2.s = e.sB;
+    if (e.wB !== undefined) e2.w = e.wB;
+    if (e.rB !== undefined) e2.r = e.rB;
+    if (e.nB !== undefined) e2.n = e.nB;
+    if (e.patB !== undefined) e2.pat = e.patB;
+    if (e.exprB !== undefined) e2.expr = e.exprB;
+    if (e.cB !== undefined) e2.c = e.cB;
+    if (e.c2B !== undefined) e2.c2 = e.c2B;
+  }
+  if (!DRAW[kind]) throw new Error("kind tak dikenal: " + kind);
+  let inner = DRAW[kind](e2, B);
+  if (B && e.rotB) inner = `<g transform="rotate(${e.rotB} ${e2.x} ${e2.y})">${inner}</g>`;
+  if (B && e.flipB) inner = `<g transform="translate(${2 * e2.x} 0) scale(-1 1)">${inner}</g>`;
+  if (e.sh) {
+    const shSide = e.shSide || "A";
+    if (shSide === "both" || (shSide === "A" && !B) || (shSide === "B" && B)) {
+      inner = `<ellipse cx="${e2.x + (e.sh.dx || 0)}" cy="${e2.y + (e.sh.dy || 0)}" rx="${e.sh.rx}" ry="${e.sh.ry}" fill="#000" opacity=".15"/>` + inner;
+    }
+  }
+  return inner;
+}
+
+/* Dekorasi latar (ambient) untuk adegan baru: identik di A dan B (seed
+   dari nama adegan), digambar tepat setelah langit supaya adegan tidak
+   terasa kosong — langit tengah terisi awan/burung, ada sabuk bukit/ombak
+   di tengah-bawah, dan sebaran kecil di dasar panel. */
+function ambientFor(def) {
+  const sky = def.els[0] || {};
+  const w = sky.w || "taman";
+  const night = !!sky.stars;
+  const indoor = w === "pustaka" || (w === "sekolah" && !sky.sun);
+  const S = rng(seedOf("amb-" + def.name));
+  const R = (a, b) => +((a + S() * (b - a)).toFixed(0));
+  const out = [];
+  const clouds = (n) => { for (let i = 0; i < n; i++) out.push(el("cloud", R(60 + i * 140 - 40, 60 + i * 140 + 40), R(25 + i * 40, 45 + i * 40), { s: +R(1.0, 1.4).toFixed(2), id: "amb-cloud" + i })); };
+  const birds = () => out.push(el("birds", R(80, 420), R(50, 150), { n: 3, id: "amb-birds" }));
+  const tufts = (n) => { for (let i = 0; i < n; i++) out.push(el("tuft", R(30, 530), R(315, 348), { s: +R(0.8, 1.2).toFixed(2), id: "amb-tuft" + i })); };
+  const flowers = (n) => { for (let i = 0; i < n; i++) out.push(el("flower", R(40, 520), R(320, 348), { c: ["#ff4d6d", "#ffd93b", "#b5179e"][i % 3], id: "amb-flower" + i })); };
+  const starsTop = () => {
+    out.push(el("stars", 0, 15, { n: 8, id: "amb-stars0" }));
+    out.push(el("stars", 220, 15, { n: 8, id: "amb-stars1" }));
+    out.push(el("stars", 440, 15, { n: 8, id: "amb-stars2" }));
+    out.push(el("stars", 60, 90, { n: 8, id: "amb-stars3" }));
+    out.push(el("stars", 400, 170, { n: 6, id: "amb-stars4" }));
+    out.push(el("stars", 0, 200, { n: 6, id: "amb-stars5" }));
+  };
+  const pines = () => { [70, 280, 480].forEach((x, i) => out.push(el("pine", R(x - 30, x + 30), 215, { s: 0.9, id: "amb-pine" + i }))); };
+  const ridges = (far, near) => {
+    out.push(el("hill", 280, 140, { w: 560, h: 55, c: far[0], c2: far[1], id: "amb-far" }));
+    out.push(el("hill", 280, 235, { w: 560, h: 55, c: near[0], c2: near[1], id: "amb-band" }));
+  };
+  const bunt = () => out.push(el("bunting", 280, 12, { c: "#e63946", c2: "#4361ee", id: "amb-bunt" }));
+  const bank = () => { [40, 150, 260, 370, 480].forEach((x, i) => out.push(el("cloud", R(x - 20, x + 20), 32, { s: 0.9, id: "amb-bank" + i }))); };
+  if (w === "laut") {
+    out.push(el("wave", 280, 32, { w: 560, c: "#8ecae6", id: "amb-surf" }));
+    out.push(el("wave", 280, 75, { w: 560, c: "#90e0ef", id: "amb-mid0" }));
+    out.push(el("wave", 280, 110, { w: 560, c: "#7fb8d9", id: "amb-mid1" }));
+    out.push(el("wave", 280, 160, { w: 560, c: "#8ecae6", id: "amb-mid2" }));
+    out.push(el("wave", 180, 205, { w: 300, id: "amb-wave1" }));
+    out.push(el("wave", 380, 245, { w: 300, id: "amb-wave2" }));
+    for (let i = 0; i < 4; i++) out.push(el("bubbles", R(40 + i * 130, 90 + i * 130), R(10, 170), { n: 6, id: "amb-bub" + i }));
+    out.push(el("school", 200, 100, { n: 5, id: "amb-school1" }));
+    out.push(el("school", 380, 165, { n: 5, id: "amb-school2" }));
+    out.push(el("coral", 90, 320, { s: 1, id: "amb-coral1" }));
+    out.push(el("coral", 480, 325, { s: 0.9, c: "#ff9f1c", id: "amb-coral2" }));
+    out.push(el("starfish", 200, 335, { s: 1, id: "amb-star1" }));
+    return out;
+  }
+  if (w === "angkasa") {
+    starsTop();
+    out.push(el("planet", R(90, 180), R(90, 200), { r: 34, c: "#ff9f1c", id: "amb-planet1" }));
+    out.push(el("planet", R(360, 460), R(80, 190), { r: 26, c: "#4361ee", id: "amb-planet2" }));
+    out.push(el("planet", 300, 235, { r: 32, c: "#ff6b6b", id: "amb-planet3" }));
+    out.push(el("hill", 280, 320, { w: 560, h: 40, c: "#9c9c9c", c2: "#7a7a7a", id: "amb-ground" }));
+    out.push(el("rock", 120, 330, { s: 1, id: "amb-rock1" }));
+    out.push(el("rock", 450, 335, { s: 1, id: "amb-rock2" }));
+    return out;
+  }
+  if (w === "pantai") {
+    bunt(); bank(); clouds(3); birds();
+    out.push(el("wave", 280, 75, { w: 560, c: "#90e0ef", id: "amb-mid0" }));
+    out.push(el("wave", 280, 110, { w: 560, c: "#7fb8d9", id: "amb-mid1" }));
+    out.push(el("wave", 280, 160, { w: 560, c: "#8ecae6", id: "amb-mid2" }));
+    out.push(el("wave", 180, 205, { w: 300, id: "amb-wave1" }));
+    out.push(el("wave", 380, 245, { w: 300, id: "amb-wave2" }));
+    out.push(el("starfish", 200, 335, { s: 1, id: "amb-star1" }));
+    out.push(el("shell", 340, 338, { s: 1, id: "amb-shell1" }));
+    return out;
+  }
+  if (w === "kota") {
+    bank(); clouds(4); birds();
+    out.push(el("rect", 110, 200, { w: 90, h: 130, c: "#2b355e", id: "amb-bld1" }));
+    out.push(el("rect", 280, 210, { w: 110, h: 110, c: "#232a4a", id: "amb-bld2" }));
+    out.push(el("rect", 450, 200, { w: 90, h: 130, c: "#2b355e", id: "amb-bld3" }));
+    tufts(4);
+    return out;
+  }
+  if (night) {
+    starsTop();
+    if (w === "festival" || w === "pasar") {
+      out.push(el("lantern", 120, 120, { s: 1, id: "amb-lan1" }));
+      out.push(el("lantern", 280, 90, { s: 0.9, c: "#ff9f1c", id: "amb-lan2" }));
+      out.push(el("lantern", 440, 130, { s: 1, c: "#2ec4b6", id: "amb-lan3" }));
+    }
+    const dark = w === "kutub" ? [["#495057", "#343a40"], ["#343a40", "#212529"]] : [["#1b4332", "#14301f"], ["#14301f", "#0d2417"]];
+    ridges(dark[0], dark[1]);
+    if (w === "hutan" || w === "kutub") pines();
+    return out;
+  }
+  if (indoor) {
+    out.push(el("rect", 280, 28, { w: 560, h: 26, c: "#a67c52", id: "amb-beam" }));
+    [110, 280, 450].forEach((x, i) => {
+      out.push(el("rect", x, 85, { w: 74, h: 54, c: "#8b5a2b", rx: 6, id: "amb-frame" + i }));
+      out.push(el("rect", x, 85, { w: 58, h: 38, c: ["#a8e0ff", "#ffd93b", "#ff9f1c"][i], rx: 4, id: "amb-pic" + i }));
+    });
+    out.push(el("rect", 280, 145, { w: 560, h: 20, c: "#a67c52", id: "amb-shelf" }));
+    out.push(el("rect", 110, 220, { w: 140, h: 100, c: "#fff", rx: 6, id: "amb-poster" }));
+    out.push(el("rect", 110, 220, { w: 110, h: 70, c: "#a8e0ff", rx: 4, id: "amb-posterin" }));
+    out.push(el("rect", 450, 220, { w: 140, h: 100, c: "#fff", rx: 6, id: "amb-poster2" }));
+    out.push(el("rect", 450, 220, { w: 110, h: 70, c: "#ffd93b", rx: 4, id: "amb-posterin2" }));
+    out.push(el("chalkboard", 280, 215, { s: 1.1, id: "amb-board" }));
+    out.push(el("flower", 90, 335, { c: "#ff4d6d", id: "amb-flower0" }));
+    out.push(el("flower", 480, 335, { c: "#b5179e", id: "amb-flower1" }));
+    return out;
+  }
+  /* Dunia darat berlangit: bendera (world meriah) + awan + burung +
+     dua sabuk bukit jauh/dekat + deret pinus + rumput/bunga dasar. */
+  const band = {
+    hutan: [["#2d8a3e", "#1b6b2e"], ["#1b6b2e", "#14521f"]],
+    gurun: [["#f0d9a0", "#e8c87a"], ["#e8c87a", "#d9a05b"]],
+    kutub: [["#ffffff", "#e9ecef"], ["#e9ecef", "#dee2e6"]],
+    gunung: [["#adb5bd", "#8d99ae"], ["#8d99ae", "#6c757d"]]
+  }[w] || [["#a7c957", "#8ac926"], ["#6a994e", "#5a8a3e"]];
+  if (w === "pasar" || w === "taman" || w === "sekolah") bunt();
+  bank(); clouds(4); birds();
+  out.push(el("cloud", R(200, 360), R(90, 110), { s: +R(1.3, 1.6).toFixed(2), id: "amb-midcloud" }));
+  ridges(band[0], band[1]);
+  if (w === "hutan" || w === "gunung" || w === "kutub") pines();
+  tufts(5); flowers(3);
+  return out;
+}
+
+function renderSceneData(def, side) {
+  let out = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  const els = def.els, amb = ambientFor(def);
+  for (let i = 0; i < els.length; i++) {
+    out += drawEl(els[i], side);
+    if (i === 0) for (const a of amb) out += drawEl(a, side);
+  }
+  return out + `</svg>`;
+}
+
+/* Isi mod B otomatis untuk tiap diff (jaring pengaman): adegan baru hanya
+   menyatakan jenis perbedaan; mod visualnya (cB/sB/xB/rotB/dll) diisi di
+   sini bila belum ditulis eksplisit di elemen. Tanpa ini A = B. */
+const DIFF_COLORS = ["#2ec4b6", "#ff9f1c", "#b5179e", "#4361ee", "#e63946", "#2e9e44", "#ff4d6d"];
+const KIND_DEF_C = { tree: "#2e9e44", bush: "#37b24d", bflower: "#ff4d6d", flower: "#ff4d6d", butterfly: "#ff9f1c", bird: "#33415c", birds: "#33415c", kite: "#e63946", plane: "#e63946", balloon: "#ff6b6b", fish: "#ff9f1c", whale: "#4361ee", lighthouse: "#e63946", coral: "#ff6b6b", train: "#e63946", lantern: "#e63946", barn: "#c1440e", stall: "#e63946", tent: "#e63946", planet: "#ff6b6b", starfish: "#ff6b6b", shell: "#ff9f1c", surf: "#2ec4b6", globe: "#219ebc", mush: "#e63946", rock: "#9c9c9c", sun: "#ffd93b", text: "#2b2118", umb: "#e63946" };
+const KIND_SWAP = { tree: "pine", pine: "tree", flower: "mush", mush: "flower", bush: "bflower", bflower: "bush", rock: "mush", fish: "butterfly", butterfly: "fish", bird: "butterfly", cloud: "balloon", balloon: "cloud", starfish: "shell", shell: "starfish", boat: "whale", whale: "boat", sun: "moon", moon: "sun" };
+function applyDiffDefaults(def) {
+  const byId = {};
+  for (const e of def.els) if (e.id) byId[e.id] = e;
+  for (const d of def.diffs) {
+    const e = byId[d.id];
+    if (!e) throw new Error("diff tanpa elemen: " + d.id + " di " + def.name);
+    const cx = d.x ?? e.x, cy = d.y ?? e.y;
+    switch (d.type) {
+      case "hilang":
+        if (e.onlyA === undefined && e.onlyB === undefined) e.onlyA = true;
+        break;
+      case "tambah":
+        if (e.onlyA === undefined && e.onlyB === undefined) e.onlyB = true;
+        break;
+      case "warna":
+        if (e.cB === undefined && e.k !== "raw" && e.k !== "sky") {
+          const base = e.c || KIND_DEF_C[e.k] || "#888";
+          e.cB = DIFF_COLORS.find((c) => c !== base && c !== e.c2) || "#2ec4b6";
+        }
+        break;
+      case "ukuran":
+        if (e.sB === undefined && e.wB === undefined && e.rB === undefined) {
+          if (e.r !== undefined) e.rB = Math.max(10, Math.round(e.r * 0.6));
+          else if (e.w !== undefined) e.wB = Math.round(e.w * 0.7);
+          else if (e.s !== undefined || e.k !== "raw") e.sB = +(((e.s || 1) * 0.7).toFixed(2));
+        }
+        break;
+      case "pindah":
+        if (e.xB === undefined && e.yB === undefined && e.k !== "raw" && e.k !== "sky") {
+          e.xB = Math.min(540, Math.max(20, e.x + 40));
+        }
+        break;
+      case "rotasi":
+        if (e.rotB === undefined) {
+          e.rotB = e.k === "raw" ? 8 : 45;
+          if (e.k === "raw") { e.xB = cx; e.yB = cy; }
+        }
+        break;
+      case "cermin":
+        if (e.flipB === undefined) {
+          e.flipB = true;
+          if (e.k === "raw") { e.xB = cx; e.yB = cy; }
+        }
+        break;
+      case "bentuk":
+        if (e.kB === undefined && KIND_SWAP[e.k]) e.kB = KIND_SWAP[e.k];
+        break;
+      case "jumlah":
+        if (e.nB === undefined && e.n !== undefined) e.nB = Math.max(1, e.n - 2);
+        break;
+      case "pola":
+        if (e.patB === undefined) e.patB = e.pat === "b" ? "a" : "b";
+        break;
+      case "bayangan":
+        if (!e.sh) { e.sh = { dy: 18, rx: 30, ry: 5 }; e.shSide = "B"; }
+        else if (e.shSide === undefined) e.shSide = "B";
+        break;
+      case "ekspresi":
+        if (e.k === "sky") { if (e.sun && e.sun.exprB === undefined) e.sun.exprB = "frown"; }
+        else if (e.exprB === undefined) e.exprB = "frown";
+        break;
+    }
+  }
+}
+
+/* Ubah def.diffs (id + jenis + label + r) jadi diff lengkap dengan
+   koordinat klik dari elemennya. */
+function resolveDiffs(def) {
+  applyDiffDefaults(def);
+  const byId = {};
+  for (const e of def.els) if (e.id) byId[e.id] = e;
+  return def.diffs.map((d) => {
+    const e = byId[d.id];
+    if (!e) throw new Error("diff tanpa elemen: " + d.id + " di " + def.name);
+    return { id: d.id, type: d.type, label: d.label, x: d.x ?? e.x, y: d.y ?? e.y, r: d.r ?? 30 };
+  });
+}
+
+/* ---------------- 15 WORLD v6 ----------------
+   Tiap world punya tema + palet langit EKSPLISIT + set objeknya sendiri.
+   19 adegan lama dipakai SATU KALI (bukan 5 varian) — Dapur Hangat &
+   Kebun Binatang tidak masuk 15 world ini (tetap ada di riwayat git).
+   86 adegan baru dibuat data-driven di NEW_DEFS. Total 15 × 7 = 105. */
+const WORLD_ORDER = [
+  { id: "pantai", name: "Pantai", icon: "🏖️" },
+  { id: "hutan", name: "Hutan", icon: "🌳" },
+  { id: "kota", name: "Kota", icon: "🏙️" },
+  { id: "angkasa", name: "Luar Angkasa", icon: "🚀" },
+  { id: "laut", name: "Bawah Laut", icon: "🌊" },
+  { id: "gurun", name: "Gurun", icon: "🏜️" },
+  { id: "kutub", name: "Kutub", icon: "❄️" },
+  { id: "pasar", name: "Pasar", icon: "🛒" },
+  { id: "kereta", name: "Kereta", icon: "🚂" },
+  { id: "pustaka", name: "Perpustakaan", icon: "📚" },
+  { id: "ternak", name: "Peternakan", icon: "🐄" },
+  { id: "gunung", name: "Gunung", icon: "⛰️" },
+  { id: "festival", name: "Festival", icon: "🎪" },
+  { id: "sekolah", name: "Sekolah", icon: "🏫" },
+  { id: "taman", name: "Taman", icon: "🌸" },
 ];
+/* Pemetaan adegan lama (BASE_LEVELS) ke world-nya. */
+const OLD_WORLD = {
+  "Pantai Senja": "pantai", "Hutan Hujan": "hutan", "Kota Malam": "kota",
+  "Bandara": "kota", "Kafe Roti": "kota", "Toko Mainan": "kota",
+  "Luar Angkasa": "angkasa", "Bawah Laut": "laut", "Pegunungan Salju": "kutub",
+  "Pasar Pagi": "pasar", "Stasiun Kereta": "kereta", "Perpustakaan": "pustaka",
+  "Peternakan": "ternak", "Danau Tenang": "gunung", "Festival Lampion": "festival",
+  "Kelas Sekolah": "sekolah", "Taman Pagi": "taman", "Kebun Bunga": "taman",
+  "Taman Bermain": "taman",
+};
+/* Adegan baru per world (data-driven). */
+const NEW_DEFS = {
+  pantai: [
+    { name: "Perahu & Paus", time: 150, els: [
+      skyEl([[0, "#ffb703"], [0.55, "#fb8500"], [1, "#ff6b35"]], { w: "pantai", sun: { x: 430, y: 90, r: 36, c: "#fff3b0" } }),
+      el("cloud", 120, 50, { s: 1, id: "cloud1" }), el("cloud", 300, 40, { s: 0.8, id: "cloud2" }),
+      el("birds", 180, 70, { n: 3, id: "birds" }),
+      el("rect", 280, 225, { w: 560, h: 90, c: "#219ebc", id: "sea" }),
+      el("wave", 90, 200, { w: 240, id: "wave1" }), el("wave", 420, 235, { w: 200, id: "wave2" }),
+      el("boat", 280, 200, { s: 0.95, id: "boat", sh: { dy: 26, rx: 56, ry: 6 } }),
+      el("whale", 150, 240, { s: 0.9, id: "whale" }),
+      el("palm", 90, 275, { s: 1, id: "palm1" }),
+      el("umb", 470, 195, { s: 0.95, id: "umb" }),
+      el("castle", 480, 330, { s: 0.8, id: "castle" }),
+      el("fish", 210, 215, { s: 0.7, c: "#ffd93b", id: "fish1" }),
+      el("fish", 360, 245, { s: 0.65, c: "#ff9f1c", flip: -1, id: "fish2" }),
+      el("starfish", 320, 300, { s: 1, id: "star1" }),
+      el("shell", 250, 320, { s: 1, id: "shell1" }),
+      el("starfish", 60, 335, { s: 0.9, onlyB: true, id: "star2" }),
+      el("crab", 420, 300, { s: 0.9, id: "crab1" }),
+    ], diffs: [
+      df("boat", "hilang", "Perahu hilang", 45), df("whale", "warna", "Paus berubah warna", 50),
+      df("palm1", "ukuran", "Palem mengecil", 55), df("umb", "warna", "Payung berubah warna", 48),
+      df("castle", "hilang", "Istana pasir hilang", 45), df("fish1", "cermin", "Ikan berbalik arah", 25),
+      df("star1", "warna", "Bintang laut berubah warna", 25), df("star2", "tambah", "Bintang laut muncul", 25),
+      df("birds", "jumlah", "Burung berkurang", 45), df("wave1", "pindah", "Ombak bergeser", 45),
+    ] },
+    { name: "Mercusuar", time: 150, els: [
+      skyEl([[0, "#ffb703"], [0.55, "#fb8500"], [1, "#ff6b35"]], { w: "pantai", sun: { x: 120, y: 80, r: 34, c: "#fff3b0" } }),
+      el("cloud", 350, 45, { s: 1, id: "cloud1" }), el("cloud", 480, 90, { s: 0.7, id: "cloud2" }),
+      el("birds", 200, 60, { n: 4, id: "birds" }),
+      el("rect", 280, 230, { w: 560, h: 80, c: "#219ebc", id: "sea" }),
+      el("wave", 400, 215, { w: 220, id: "wave1" }),
+      el("lighthouse", 280, 195, { s: 1, id: "light", sh: { dy: 52, rx: 46, ry: 7 } }),
+      el("boat", 120, 225, { s: 0.85, id: "boat" }),
+      el("palm", 465, 270, { s: 0.95, id: "palm1" }),
+      el("rock", 340, 270, { s: 1.1, id: "rock1" }), el("rock", 240, 285, { s: 0.9, id: "rock2" }),
+      el("fish", 180, 255, { s: 0.7, c: "#ffd93b", id: "fish1" }),
+      el("starfish", 380, 305, { s: 1, id: "star1" }),
+      el("shell", 100, 310, { s: 1, id: "shell1" }),
+      el("crab", 440, 335, { s: 0.9, onlyB: true, id: "crab1" }),
+      el("kite", 420, 70, { s: 0.9, id: "kite1" }),
+    ], diffs: [
+      df("light", "warna", "Mercusuar berubah warna", 45), df("boat", "hilang", "Perahu hilang", 45),
+      df("palm1", "ukuran", "Palem mengecil", 55), df("wave1", "pindah", "Ombak bergeser", 45),
+      df("fish1", "cermin", "Ikan berbalik arah", 25), df("birds", "jumlah", "Burung berkurang", 45),
+      df("star1", "warna", "Bintang laut berubah warna", 25), df("crab1", "tambah", "Kepiting muncul", 25),
+      df("rock1", "hilang", "Batu karang hilang", 25), df("kite1", "rotasi", "Layang-layang berputar", 30),
+    ] },
+    { name: "Penyelam Karang", time: 180, els: [
+      skyEl([[0, "#0077b6"], [0.5, "#0096c7"], [1, "#48cae4"]], { w: "laut" }),
+      el("raw", 0, 0, { id: "rays", svg: `<path d="M120 0 L180 0 L150 200 L100 200 Z" fill="#fff" opacity=".12"/><path d="M380 0 L440 0 L420 220 L360 220 Z" fill="#fff" opacity=".12"/>` }),
+      el("hill", 280, 330, { w: 300, h: 60, c: "#e8d8a8", c2: "#d9c27a", id: "sand" }),
+      el("school", 120, 90, { n: 6, id: "school" }),
+      el("whale", 400, 100, { s: 1, id: "whale" }),
+      el("diver", 280, 180, { s: 1.2, id: "diver" }),
+      el("bubbles", 320, 140, { n: 6, id: "bub" }),
+      el("bush", 150, 310, { s: 1.4, c: "#2e9e44", id: "kelp1" }),
+      el("coral", 280, 290, { s: 1.6, id: "coral1" }),
+      el("coral", 470, 300, { s: 1.3, c: "#b5179e", id: "coral2" }),
+      el("fish", 180, 240, { s: 0.8, c: "#ff4d6d", id: "fish1" }),
+      el("fish", 380, 250, { s: 0.7, c: "#ffd93b", flip: -1, id: "fish2" }),
+      el("starfish", 340, 330, { s: 1, onlyB: true, id: "star1" }),
+      el("shell", 220, 335, { s: 1, id: "shell1" }),
+    ], diffs: [
+      df("diver", "hilang", "Penyelam hilang", 40), df("coral1", "ukuran", "Karang membesar", 50),
+      df("whale", "warna", "Paus berubah warna", 50), df("school", "jumlah", "Kawanan ikan berkurang", 45),
+      df("bub", "jumlah", "Gelembung bertambah", 35), df("star1", "tambah", "Bintang laut muncul", 25),
+      df("fish1", "cermin", "Ikan berbalik arah", 25), df("coral2", "pindah", "Karang ungu bergeser", 35),
+      df("shell1", "warna", "Kerang berubah warna", 22), df("kelp1", "hilang", "Rumput laut hilang", 45),
+    ] },
+    { name: "Pulau Kelapa", time: 150, els: [
+      skyEl([[0, "#ffb703"], [0.55, "#fb8500"], [1, "#ff6b35"]], { w: "pantai", sun: { x: 90, y: 70, r: 34, c: "#fff3b0" } }),
+      el("cloud", 350, 50, { s: 1, id: "cloud1" }), el("cloud", 480, 90, { s: 0.8, id: "cloud2" }),
+      el("birds", 220, 60, { n: 3, id: "birds" }),
+      el("rect", 280, 235, { w: 560, h: 90, c: "#219ebc", id: "sea" }),
+      el("wave", 120, 215, { w: 200, id: "wave1" }), el("wave", 450, 230, { w: 180, id: "wave2" }),
+      el("hill", 280, 260, { w: 260, h: 70, c: "#f4d58d", c2: "#e8c07a", id: "island" }),
+      el("palm", 240, 235, { s: 0.9, id: "palm1" }),
+      el("palm", 330, 240, { s: 0.8, id: "palm2" }),
+      el("boat", 110, 215, { s: 0.85, id: "boat" }),
+      el("whale", 430, 250, { s: 0.8, id: "whale" }),
+      el("fish", 170, 255, { s: 0.7, c: "#ffd93b", id: "fish1" }),
+      el("starfish", 280, 320, { s: 1, onlyB: true, id: "star1" }),
+      el("shell", 350, 325, { s: 1, id: "shell1" }),
+      el("crab", 150, 300, { s: 0.9, id: "crab1" }),
+      el("kite", 480, 70, { s: 0.9, id: "kite1" }),
+    ], diffs: [
+      df("palm1", "ukuran", "Palem mengecil", 55), df("palm2", "hilang", "Palem kanan hilang", 50),
+      df("boat", "pindah", "Perahu bergeser", 45), df("whale", "warna", "Paus berubah warna", 45),
+      df("fish1", "cermin", "Ikan berbalik arah", 25), df("star1", "tambah", "Bintang laut muncul", 25),
+      df("shell1", "warna", "Kerang berubah warna", 22), df("crab1", "rotasi", "Kepiting berputar", 25),
+      df("birds", "jumlah", "Burung berkurang", 45), df("kite1", "hilang", "Layang-layang hilang", 30),
+    ] },
+    { name: "Voli Pantai", time: 150, els: [
+      skyEl([[0, "#ffb703"], [0.55, "#fb8500"], [1, "#ff6b35"]], { w: "pantai", sun: { x: 450, y: 80, r: 34, c: "#fff3b0" } }),
+      el("cloud", 150, 50, { s: 1, id: "cloud1" }),
+      el("birds", 300, 60, { n: 3, id: "birds" }),
+      el("rect", 280, 280, { w: 560, h: 160, c: "#f4d58d", id: "sand" }),
+      el("raw", 0, 0, { id: "net", svg: `<g><line x1="240" y1="200" x2="240" y2="290" stroke="#8b5a2b" stroke-width="4"/><line x1="320" y1="200" x2="320" y2="290" stroke="#8b5a2b" stroke-width="4"/><rect x="230" y="200" width="100" height="46" fill="none" stroke="#fff" stroke-width="2"/><path d="M230 215 h100 M230 230 h100 M255 200 v46 M280 200 v46 M305 200 v46" stroke="#fff" stroke-width="1.5"/></g>` }),
+      el("ball", 280, 180, { r: 24, id: "ball" }),
+      el("umb", 120, 220, { s: 0.95, id: "umb" }),
+      el("palm", 480, 270, { s: 0.95, id: "palm1" }),
+      el("castle", 90, 330, { s: 0.8, id: "castle" }),
+      el("surf", 400, 300, { s: 1, c: "#ff9f1c", id: "surf" }),
+      el("starfish", 340, 320, { s: 1, id: "star1" }),
+      el("shell", 200, 330, { s: 1, id: "shell1" }),
+      el("crab", 440, 335, { s: 0.9, onlyB: true, id: "crab1" }),
+      el("kite", 200, 70, { s: 0.9, id: "kite1" }),
+    ], diffs: [
+      df("ball", "pindah", "Bola voli bergeser", 30), df("umb", "warna", "Payung berubah warna", 48),
+      df("palm1", "ukuran", "Palem mengecil", 55), df("castle", "hilang", "Istana pasir hilang", 45),
+      df("surf", "cermin", "Papan selancar berbalik", 30), df("star1", "warna", "Bintang laut berubah warna", 25),
+      df("shell1", "hilang", "Kerang hilang", 22), df("crab1", "tambah", "Kepiting muncul", 25),
+      df("birds", "jumlah", "Burung berkurang", 45), df("kite1", "hilang", "Layang-layang hilang", 30),
+    ] },
+    { name: "Memancing Senja", time: 150, els: [
+      skyEl([[0, "#ffb703"], [0.55, "#fb8500"], [1, "#ff6b35"]], { w: "pantai", sun: { x: 120, y: 90, r: 36, c: "#fff3b0", exprB: "frown" }, id: "sun" }),
+      el("cloud", 350, 50, { s: 1, id: "cloud1" }),
+      el("birds", 250, 70, { n: 4, id: "birds" }),
+      el("rect", 280, 225, { w: 560, h: 90, c: "#219ebc", id: "sea" }),
+      el("wave", 120, 200, { w: 180, id: "wave1" }),
+      el("raw", 0, 0, { id: "pier", svg: `<g><rect x="220" y="230" width="120" height="12" fill="#a67c52"/><rect x="230" y="242" width="10" height="40" fill="#8b5a2b"/><rect x="320" y="242" width="10" height="40" fill="#8b5a2b"/><rect x="270" y="242" width="10" height="40" fill="#8b5a2b"/><line x1="220" y1="236" x2="340" y2="236" stroke="#8b5a2b" stroke-width="2"/></g>` }),
+      el("raw", 0, 0, { id: "fisher", svg: `<g><circle cx="280" cy="185" r="10" fill="#ffd93b"/><path d="M272 195 q8 -6 16 0 l4 22 h-24 Z" fill="#2ec4b6"/><rect x="272" y="217" width="7" height="20" fill="#4361ee"/><rect x="281" y="217" width="7" height="20" fill="#4361ee"/><path d="M296 200 L340 160" stroke="#8b5a2b" stroke-width="3"/><path d="M340 160 q-6 20 -2 30" stroke="#ccc" stroke-width="1.5" fill="none"/></g>` }),
+      el("boat", 420, 205, { s: 0.9, id: "boat" }),
+      el("whale", 140, 240, { s: 0.85, id: "whale" }),
+      el("palm", 90, 280, { s: 1, id: "palm1" }),
+      el("fish", 350, 250, { s: 0.7, c: "#ffd93b", id: "fish1" }),
+      el("starfish", 200, 320, { s: 1, id: "star1" }),
+      el("shell", 400, 320, { s: 1, id: "shell1" }),
+      el("crab", 470, 320, { s: 0.9, id: "crab1" }),
+    ], diffs: [
+      df("fisher", "hilang", "Pemancing hilang", 40, 280, 200), df("boat", "hilang", "Perahu hilang", 45),
+      df("whale", "warna", "Paus berubah warna", 45), df("palm1", "ukuran", "Palem mengecil", 55),
+      df("fish1", "cermin", "Ikan berbalik arah", 25), df("birds", "jumlah", "Burung berkurang", 45),
+      df("star1", "warna", "Bintang laut berubah warna", 25), df("shell1", "hilang", "Kerang hilang", 22),
+      df("crab1", "rotasi", "Kepiting berputar", 25), df("sun", "ekspresi", "Matahari berubah ekspresi", 40, 120, 90),
+    ] },
+  ],
+  hutan: [
+    { name: "Rumah Pohon", time: 150, els: [
+      skyEl([[0, "#b8e986"], [0.6, "#7ec850"], [1, "#4a7c2e"]], { w: "hutan", sun: { x: 480, y: 55, r: 26, c: "#fff8c4" } }),
+      el("cloud", 120, 45, { s: 0.9, id: "cloud1" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("tree", 280, 200, { s: 1.6, id: "tree1" }),
+      el("raw", 0, 0, { id: "house", svg: `<g><rect x="240" y="150" width="80" height="10" fill="#a67c52"/><rect x="250" y="110" width="60" height="42" fill="#c1440e"/><path d="M244 112 L280 92 L316 112 Z" fill="#8b5a2b"/><rect x="272" y="128" width="16" height="24" fill="#8b5a2b"/><rect x="250" y="118" width="12" height="12" fill="#bde0fe"/></g>` }),
+      el("tree", 120, 230, { s: 1.1, id: "tree2" }),
+      el("tree", 460, 240, { s: 1, id: "tree3" }),
+      el("bush", 180, 300, { s: 1.1, id: "bush1" }),
+      el("bush", 420, 310, { s: 1, id: "bush2" }),
+      el("flowers", 80, 330, { n: 5, id: "flowers" }),
+      el("butterfly", 350, 140, { c: "#ff9f1c", id: "bfly" }),
+      el("bird", 420, 90, { s: 1, id: "bird1" }),
+      el("mush", 200, 330, { s: 1, onlyB: true, id: "mush1" }),
+      el("tuft", 320, 340, { s: 1.2, id: "tuft1" }),
+      el("rock", 250, 345, { s: 1, c: "#7ec850", id: "rock1" }),
+    ], diffs: [
+      df("tree1", "ukuran", "Pohon besar mengecil", 60), df("house", "hilang", "Rumah pohon hilang", 35, 280, 125),
+      df("tree2", "cermin", "Pohon kiri berbalik", 45), df("bush1", "hilang", "Semak hilang", 28),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("bird1", "pindah", "Burung bergeser", 25), df("mush1", "tambah", "Jamur muncul", 24),
+      df("rock1", "warna", "Batu berubah warna", 22), df("birds", "jumlah", "Burung berkurang", 45),
+    ] },
+    { name: "Air Terjun", time: 150, els: [
+      skyEl([[0, "#b8e986"], [0.6, "#7ec850"], [1, "#4a7c2e"]], { w: "hutan", sun: { x: 480, y: 55, r: 26, c: "#fff8c4" } }),
+      el("cloud", 100, 45, { s: 0.9, id: "cloud1" }),
+      el("hill", 280, 300, { w: 340, h: 80, c: "#7ec850", c2: "#5cb531", id: "hills" }),
+      el("raw", 0, 0, { id: "falls", svg: `<g><rect x="250" y="60" width="60" height="180" fill="#bde0fe"/><rect x="258" y="60" width="12" height="180" fill="#fff" opacity=".6"/><rect x="282" y="60" width="10" height="180" fill="#fff" opacity=".5"/><ellipse cx="280" cy="245" rx="50" ry="12" fill="#fff" opacity=".8"/><ellipse cx="280" cy="248" rx="34" ry="8" fill="#bde0fe"/></g>` }),
+      el("rock", 230, 250, { s: 1.2, id: "rock1" }), el("rock", 330, 255, { s: 1, id: "rock2" }),
+      el("tree", 110, 240, { s: 1.2, id: "tree1" }),
+      el("tree", 460, 250, { s: 1.1, id: "tree2" }),
+      el("bush", 180, 300, { s: 1.1, id: "bush1" }),
+      el("bush", 445, 315, { s: 1, id: "bush2" }),
+      el("flower", 130, 335, { c: "#fff", id: "flower1" }),
+      el("flowers", 380, 330, { n: 4, id: "flowers" }),
+      el("butterfly", 200, 140, { c: "#ff9f1c", id: "bfly" }),
+      el("birds", 350, 70, { n: 3, id: "birds" }),
+    ], diffs: [
+      df("falls", "rotasi", "Air terjun miring", 50, 280, 150), df("tree1", "hilang", "Pohon kiri hilang", 45),
+      df("tree2", "ukuran", "Pohon kanan mengecil", 45), df("bush1", "warna", "Semak berubah warna", 35),
+      df("rock2", "hilang", "Batu kanan hilang", 25), df("flower1", "pindah", "Bunga bergeser", 22),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("bfly", "cermin", "Kupu-kupu berbalik", 22),
+      df("birds", "jumlah", "Burung berkurang", 45), df("bush2", "hilang", "Semak kanan hilang", 35),
+    ] },
+    { name: "Sarang Burung", time: 150, els: [
+      skyEl([[0, "#b8e986"], [0.6, "#7ec850"], [1, "#4a7c2e"]], { w: "hutan", sun: { x: 480, y: 55, r: 26, c: "#fff8c4" } }),
+      el("cloud", 150, 50, { s: 0.9, id: "cloud1" }),
+      el("tree", 280, 210, { s: 1.7, id: "tree1" }),
+      el("raw", 0, 0, { id: "nest", svg: `<g><ellipse cx="280" cy="150" rx="34" ry="12" fill="#8b5a2b"/><ellipse cx="280" cy="146" rx="26" ry="8" fill="#a67c52"/><ellipse cx="266" cy="144" rx="8" ry="6" fill="#bde0fe"/><ellipse cx="282" cy="143" rx="8" ry="6" fill="#bde0fe"/><ellipse cx="296" cy="145" rx="7" ry="5" fill="#bde0fe"/></g>` }),
+      el("birds", 200, 80, { n: 4, id: "birds" }),
+      el("bird", 420, 100, { s: 1.1, id: "bird1" }),
+      el("tree", 110, 250, { s: 1.1, id: "tree2" }),
+      el("tree", 470, 250, { s: 1, id: "tree3" }),
+      el("bush", 160, 310, { s: 1.1, id: "bush1" }),
+      el("bush", 400, 315, { s: 1, id: "bush2" }),
+      el("mush", 220, 335, { s: 1, id: "mush1" }),
+      el("flower", 340, 330, { c: "#ff4d6d", onlyB: true, id: "flower1" }),
+      el("flowers", 60, 335, { n: 4, id: "flowers" }),
+      el("butterfly", 380, 160, { c: "#b5179e", id: "bfly" }),
+    ], diffs: [
+      df("nest", "hilang", "Sarang burung hilang", 35, 280, 140), df("birds", "jumlah", "Burung berkurang", 45),
+      df("tree1", "ukuran", "Pohon besar mengecil", 60), df("mush1", "warna", "Jamur berubah warna", 24),
+      df("bfly", "cermin", "Kupu-kupu berbalik", 22), df("flower1", "tambah", "Bunga muncul", 22),
+      df("bush1", "hilang", "Semak hilang", 35), df("bird1", "pindah", "Burung bergeser", 25),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("tree2", "rotasi", "Pohon kiri miring", 45),
+    ] },
+    { name: "Jamur Raksasa", time: 150, els: [
+      skyEl([[0, "#b8e986"], [0.6, "#7ec850"], [1, "#4a7c2e"]], { w: "hutan", sun: { x: 480, y: 55, r: 26, c: "#fff8c4", exprB: "frown" }, id: "sun" }),
+      el("cloud", 200, 45, { s: 0.9, id: "cloud1" }),
+      el("hill", 280, 300, { w: 300, h: 70, c: "#7ec850", c2: "#5cb531", id: "hills" }),
+      el("mush", 280, 240, { s: 2.2, id: "mush1" }),
+      el("mush", 150, 330, { s: 1.3, c: "#ff9f1c", id: "mush2" }),
+      el("mush", 450, 340, { s: 1.1, id: "mush3" }),
+      el("tree", 110, 240, { s: 1.2, id: "tree1" }),
+      el("tree", 460, 250, { s: 1.1, id: "tree2" }),
+      el("bush", 190, 300, { s: 1.2, id: "bush1" }),
+      el("bush", 410, 300, { s: 1.1, id: "bush2" }),
+      el("flower", 100, 325, { c: "#fff", id: "flower1" }),
+      el("butterfly", 200, 140, { c: "#ff9f1c", id: "bfly" }),
+      el("raw", 0, 0, { id: "frog", svg: `<g><ellipse cx="340" cy="330" rx="14" ry="10" fill="#2e9e44"/><circle cx="326" cy="322" r="9" fill="#2e9e44"/><circle cx="354" cy="322" r="9" fill="#2e9e44"/><circle cx="330" cy="320" r="2" fill="#222"/><circle cx="350" cy="320" r="2" fill="#222"/><path d="M332 332 q8 5 16 0" stroke="#1b7a3d" stroke-width="2" fill="none"/></g>` }),
+      el("birds", 300, 70, { n: 3, id: "birds" }),
+    ], diffs: [
+      df("mush1", "ukuran", "Jamur raksasa mengecil", 50), df("mush2", "warna", "Jamur oranye berubah warna", 26),
+      df("tree1", "hilang", "Pohon kiri hilang", 45), df("flower1", "pindah", "Bunga bergeser", 22),
+      df("bfly", "rotasi", "Kupu-kupu berputar", 22), df("frog", "hilang", "Katak hilang", 28, 340, 330),
+      df("bush2", "hilang", "Semak kanan hilang", 35), df("birds", "jumlah", "Burung berkurang", 45),
+      df("mush3", "hilang", "Jamur kecil hilang", 24), df("sun", "ekspresi", "Matahari berubah ekspresi", 40, 480, 55),
+    ] },
+    { name: "Sungai Hutan", time: 150, els: [
+      skyEl([[0, "#b8e986"], [0.6, "#7ec850"], [1, "#4a7c2e"]], { w: "hutan", sun: { x: 480, y: 55, r: 26, c: "#fff8c4" } }),
+      el("cloud", 120, 50, { s: 0.9, id: "cloud1" }),
+      el("rect", 280, 245, { w: 560, h: 90, c: "#219ebc", id: "river" }),
+      el("wave", 200, 230, { w: 200, id: "wave1" }),
+      el("wave", 420, 250, { w: 180, id: "wave2" }),
+      el("school", 280, 225, { n: 5, id: "school" }),
+      el("fish", 150, 250, { s: 0.8, c: "#ff4d6d", id: "fish1" }),
+      el("fish", 400, 270, { s: 0.7, c: "#ffd93b", flip: -1, id: "fish2" }),
+      el("tree", 110, 180, { s: 1.2, id: "tree1" }),
+      el("tree", 470, 190, { s: 1.1, id: "tree2" }),
+      el("bush", 200, 300, { s: 1.1, id: "bush1" }),
+      el("bush", 380, 310, { s: 1, id: "bush2" }),
+      el("flower", 90, 330, { c: "#ff4d6d", id: "flower1" }),
+      el("flowers", 450, 330, { n: 4, id: "flowers" }),
+      el("butterfly", 300, 120, { c: "#b5179e", id: "bfly" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("rock", 280, 330, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("school", "jumlah", "Kawanan ikan berkurang", 45), df("fish1", "cermin", "Ikan berbalik arah", 25),
+      df("tree1", "ukuran", "Pohon kiri mengecil", 45), df("bush1", "hilang", "Semak hilang", 35),
+      df("rock1", "pindah", "Batu bergeser", 22), df("flower1", "warna", "Bunga berubah warna", 22),
+      df("bfly", "hilang", "Kupu-kupu hilang", 22), df("birds", "jumlah", "Burung berkurang", 45),
+      df("wave1", "pindah", "Ombak bergeser", 40), df("fish2", "pindah", "Ikan kuning bergeser", 25),
+    ] },
+    { name: "Kupu-Kupu Malam", time: 150, els: [
+      skyEl([[0, "#14301f"], [0.6, "#1b4332"], [1, "#2d6a4f"]], { w: "hutan", stars: true, id: "sky" }),
+      el("moon", 480, 55, { r: 26, rB: 16, id: "moon" }),
+      el("tree", 280, 210, { s: 1.6, id: "tree1" }),
+      el("butterfly", 280, 130, { c: "#ff9f1c", s: 1.8, id: "bfly" }),
+      el("tree", 110, 250, { s: 1.1, id: "tree2" }),
+      el("tree", 470, 250, { s: 1, id: "tree3" }),
+      el("bush", 170, 310, { s: 1.2, id: "bush1" }),
+      el("bush", 400, 315, { s: 1.1, id: "bush2" }),
+      el("mush", 220, 335, { s: 1.2, id: "mush1" }),
+      el("mush", 340, 335, { s: 1, id: "mush2" }),
+      el("flower", 90, 330, { c: "#fff", id: "flower1" }),
+      el("stars", 200, 100, { n: 8, id: "fireflies" }),
+      el("stars", 380, 120, { n: 6, id: "fireflies2" }),
+    ], diffs: [
+      df("bfly", "ukuran", "Kupu-kupu mengecil", 40), df("tree1", "hilang", "Pohon besar hilang", 60),
+      df("mush1", "warna", "Jamur berubah warna", 26), df("fireflies", "jumlah", "Kunang-kunang berkurang", 40),
+      df("moon", "ukuran", "Bulan mengecil", 36), df("fireflies2", "hilang", "Kunang-kunang kanan hilang", 35),
+      df("bush1", "cermin", "Semak berbalik", 35), df("mush2", "hilang", "Jamur kanan hilang", 24),
+      df("flower1", "warna", "Bunga berubah warna", 22), df("tree2", "rotasi", "Pohon kiri miring", 45),
+    ] },
+  ],
+  kota: [
+    { name: "Jembatan Kota", time: 150, els: [
+      skyEl([[0, "#0d1b3e"], [0.6, "#1d2b53"], [1, "#3a2b5c"]], { w: "kota", stars: true }),
+      el("moon", 470, 55, { r: 28, rB: 18, id: "moon" }),
+      el("rect", 280, 300, { w: 560, h: 120, c: "#1d2b53", id: "river" }),
+      el("rect", 95, 180, { w: 70, h: 120, c: "#232a4a", id: "bld1" }),
+      el("rect", 470, 170, { w: 60, h: 140, c: "#2b355e", id: "bld2" }),
+      el("raw", 0, 0, { id: "bridge", svg: `<g><path d="M80 240 Q280 120 480 240 L480 260 Q280 150 80 260 Z" fill="#8b5a2b"/><path d="M80 240 Q280 120 480 240" stroke="#ffd93b" stroke-width="3" fill="none"/><line x1="140" y1="205" x2="140" y2="240" stroke="#8b5a2b" stroke-width="3"/><line x1="280" y1="165" x2="280" y2="240" stroke="#8b5a2b" stroke-width="3"/><line x1="420" y1="205" x2="420" y2="240" stroke="#8b5a2b" stroke-width="3"/></g>` }),
+      el("raw", 0, 0, { id: "car", svg: `<g transform="translate(200 190)"><rect x="-34" y="-16" width="68" height="18" rx="8" fill="#e63946"/><path d="M-22 -16 L-14 -28 h28 l10 12 Z" fill="#e63946"/><rect x="-18" y="-26" width="16" height="12" fill="#bde0fe"/><circle cx="-20" cy="4" r="9" fill="#222"/><circle cx="20" cy="4" r="9" fill="#222"/><circle cx="34" cy="-8" r="4" fill="#ffd93b"/></g>` }),
+      el("raw", 0, 0, { id: "lamp", svg: `<g><rect x="136" y="210" width="8" height="50" fill="#222"/><circle cx="140" cy="204" r="12" fill="#ffd93b"/><circle cx="140" cy="204" r="18" fill="#ffd93b" opacity=".25"/></g>` }),
+      el("stars", 100, 40, { n: 8, id: "stars1" }),
+      el("stars", 400, 60, { n: 6, id: "stars2" }),
+      el("plane", 350, 90, { s: 0.8, id: "plane1" }),
+    ], diffs: [
+      df("bridge", "rotasi", "Jembatan miring", 45, 280, 200), df("car", "hilang", "Mobil hilang", 40, 200, 190),
+      df("lamp", "hilang", "Lampu jembatan hilang", 28, 140, 210), df("bld1", "warna", "Gedung kiri berubah warna", 40, 95, 180),
+      df("stars1", "jumlah", "Bintang berkurang", 40), df("plane1", "pindah", "Pesawat bergeser", 35),
+      df("moon", "ukuran", "Bulan mengecil", 36), df("bld2", "hilang", "Gedung kanan hilang", 35, 470, 170),
+      df("stars2", "jumlah", "Bintang kanan berkurang", 35), df("river", "warna", "Sungai berubah warna", 50, 280, 300),
+    ] },
+    { name: "Taman Kota", time: 150, els: [
+      skyEl([[0, "#0d1b3e"], [0.6, "#1d2b53"], [1, "#3a2b5c"]], { w: "kota", stars: true }),
+      el("moon", 470, 55, { r: 28, rB: 18, id: "moon" }),
+      el("hill", 280, 300, { w: 340, h: 70, c: "#1b4332", c2: "#14301f", id: "hills" }),
+      el("tree", 280, 200, { s: 1.5, id: "tree1" }),
+      el("raw", 0, 0, { id: "bench", svg: `<g><rect x="150" y="270" width="90" height="10" fill="#a67c52"/><rect x="156" y="280" width="8" height="26" fill="#8b5a2b"/><rect x="226" y="280" width="8" height="26" fill="#8b5a2b"/><rect x="150" y="252" width="90" height="10" fill="#4361ee"/></g>` }),
+      el("raw", 0, 0, { id: "lamp", svg: `<g><rect x="380" y="250" width="8" height="55" fill="#222"/><circle cx="384" cy="244" r="14" fill="#ffd93b"/><circle cx="384" cy="244" r="20" fill="#ffd93b" opacity=".25"/></g>` }),
+      el("tree", 150, 170, { s: 1.1, id: "tree2" }),
+      el("tree", 40, 240, { s: 1, id: "tree3" }),
+      el("bush", 420, 210, { s: 1, id: "bush3" }),
+      el("bush", 120, 310, { s: 1.1, id: "bush1" }),
+      el("bush", 450, 315, { s: 1, id: "bush2" }),
+      el("flower", 70, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("flowers", 350, 340, { n: 4, id: "flowers" }),
+      el("raw", 0, 0, { id: "fountain", svg: `<g><ellipse cx="280" cy="320" rx="50" ry="12" fill="#4aa8dd"/><ellipse cx="280" cy="318" rx="34" ry="8" fill="#7cc4ea"/><path d="M270 318 q10 -6 20 0" stroke="#fff" stroke-width="2" fill="none"/></g>` }),
+      el("stars", 100, 50, { n: 8, id: "stars1" }),
+    ], diffs: [
+      df("tree1", "ukuran", "Pohon mengecil", 60), df("lamp", "hilang", "Lampu taman hilang", 28, 384, 260),
+      df("bench", "hilang", "Bangku hilang", 35, 195, 278), df("flower1", "warna", "Bunga berubah warna", 22),
+      df("bush1", "cermin", "Semak berbalik", 35), df("moon", "ukuran", "Bulan mengecil", 36),
+      df("stars1", "jumlah", "Bintang berkurang", 40), df("fountain", "rotasi", "Air mancur miring", 35, 280, 320),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("bush2", "hilang", "Semak kanan hilang", 35),
+    ] },
+    { name: "Bioskop", time: 150, els: [
+      skyEl([[0, "#2b2118"], [1, "#1a2340"]], { w: "kota" }),
+      el("text", 280, 50, { txt: "BIOSKOP", fs: 28, c: "#ffd93b", cB: "#ff4d6d", id: "sign" }),
+      el("raw", 0, 0, { id: "screen", svg: `<g><rect x="180" y="80" width="200" height="120" rx="8" fill="#fff" stroke="#ffd93b" stroke-width="4"/><circle cx="240" cy="140" r="20" fill="#ffd93b"/><path d="M220 180 Q280 160 340 180 L340 200 L220 200 Z" fill="#7ec850"/><path d="M200 200 L220 180 L240 200 Z M300 200 L320 180 L340 200 Z" fill="#2e9e44"/></g>` }),
+      el("raw", 0, 0, { id: "seats", svg: `<g><rect x="120" y="240" width="320" height="16" rx="6" fill="#e63946"/><rect x="120" y="290" width="320" height="16" rx="6" fill="#4361ee"/><rect x="140" y="256" width="20" height="34" fill="#c1440e"/><rect x="220" y="256" width="20" height="34" fill="#c1440e"/><rect x="300" y="256" width="20" height="34" fill="#c1440e"/><rect x="140" y="306" width="20" height="34" fill="#2b3a67"/><rect x="220" y="306" width="20" height="34" fill="#2b3a67"/><rect x="300" y="306" width="20" height="34" fill="#2b3a67"/></g>` }),
+      el("raw", 0, 0, { id: "popcorn", svg: `<g><rect x="440" y="260" width="34" height="30" rx="4" fill="#e63946"/><circle cx="448" cy="256" r="8" fill="#fff"/><circle cx="462" cy="254" r="8" fill="#fff"/><circle cx="456" cy="250" r="7" fill="#fff"/></g>` }),
+      el("raw", 0, 0, { id: "poster", svg: `<g><rect x="60" y="90" width="70" height="100" rx="6" fill="#4361ee" stroke="#fff" stroke-width="3"/><circle cx="95" cy="130" r="18" fill="#ffd93b"/><text x="95" y="175" font-size="12" font-weight="900" text-anchor="middle" fill="#fff">FILM</text></g>` }),
+      el("raw", 0, 0, { id: "poster2", svg: `<g><rect x="430" y="90" width="70" height="100" rx="6" fill="#2ec4b6" stroke="#fff" stroke-width="3"/><circle cx="465" cy="130" r="18" fill="#ff4d6d"/><text x="465" y="175" font-size="12" font-weight="900" text-anchor="middle" fill="#fff">BARU</text></g>` }),
+      el("stars", 100, 50, { n: 6, id: "stars1" }),
+      el("raw", 0, 0, { id: "ticket", onlyB: true, svg: `<g><rect x="240" y="330" width="80" height="20" rx="4" fill="#ffd93b"/><text x="280" y="344" font-size="11" font-weight="900" text-anchor="middle" fill="#3a2400">TIKET</text></g>` }),
+      el("ball", 520, 300, { r: 20, onlyB: true, id: "ball1" }),
+      el("flower", 60, 330, { c: "#ff4d6d", id: "flower1" }),
+    ], diffs: [
+      df("screen", "rotasi", "Layar miring", 50, 280, 140), df("seats", "hilang", "Kursi hilang", 45, 280, 280),
+      df("popcorn", "hilang", "Popcorn hilang", 25, 457, 265), df("poster", "hilang", "Poster kiri hilang", 35, 95, 140),
+      df("poster2", "rotasi", "Poster kanan miring", 35, 465, 140), df("stars1", "jumlah", "Lampu langit berkurang", 40),
+      df("ticket", "tambah", "Tiket muncul", 30, 280, 340), df("sign", "warna", "Tulisan BIOSKOP berubah warna", 40),
+      df("ball1", "tambah", "Bola muncul", 20), df("flower1", "warna", "Bunga berubah warna", 22),
+    ] },
+  ],
+  angkasa: [
+    { name: "Stasiun Orbit", time: 150, els: [
+      skyEl([[0, "#050510"], [0.6, "#0d1b3e"], [1, "#1d2b53"]], { w: "angkasa", stars: true }),
+      el("satellite", 280, 180, { s: 2, id: "sat" }),
+      el("planet", 120, 100, { r: 38, id: "planet1" }),
+      el("planet", 450, 280, { r: 30, c: "#2ec4b6", id: "planet2" }),
+      el("rocket", 150, 260, { s: 1, id: "rocket1" }),
+      el("astronaut", 420, 140, { s: 1, id: "astro1" }),
+      el("stars", 80, 200, { n: 8, id: "stars1" }),
+      el("ufo", 380, 320, { s: 0.9, onlyB: true, id: "ufo1" }),
+      el("stars", 300, 60, { n: 6, id: "stars2" }),
+      el("astronaut", 200, 320, { s: 0.9, id: "astro2" }),
+      el("satellite", 480, 90, { s: 0.8, id: "sat2" }),
+    ], diffs: [
+      df("sat", "rotasi", "Satelit berputar", 50), df("planet1", "warna", "Planet berubah warna", 38),
+      df("rocket1", "pindah", "Roket bergeser", 40), df("astro1", "hilang", "Astronot hilang", 35),
+      df("stars1", "jumlah", "Bintang berkurang", 40), df("ufo1", "tambah", "UFO muncul", 35),
+      df("planet2", "ukuran", "Planet mengecil", 30), df("stars2", "hilang", "Bintang atas hilang", 35),
+      df("astro2", "cermin", "Astronot berbalik", 35), df("sat2", "hilang", "Satelit kecil hilang", 30),
+    ] },
+    { name: "Bulan Purnama", time: 150, els: [
+      skyEl([[0, "#050510"], [0.6, "#0d1b3e"], [1, "#1d2b53"]], { w: "angkasa", stars: true }),
+      el("moon", 280, 160, { r: 50, rB: 35, id: "moon" }),
+      el("raw", 0, 0, { id: "craters", svg: `<g><circle cx="250" cy="140" r="10" fill="#e9ecef"/><circle cx="300" cy="180" r="8" fill="#e9ecef"/><circle cx="290" cy="130" r="6" fill="#e9ecef"/></g>` }),
+      el("rocket", 120, 280, { s: 1, id: "rocket1" }),
+      el("astronaut", 420, 260, { s: 1, id: "astro1" }),
+      el("planet", 450, 90, { r: 26, id: "planet1" }),
+      el("stars", 100, 60, { n: 8, id: "stars1" }),
+      el("satellite", 350, 320, { s: 0.9, id: "sat1" }),
+      el("ufo", 120, 120, { s: 0.8, onlyB: true, id: "ufo1" }),
+      el("planet", 180, 80, { r: 20, c: "#ff9f1c", id: "planet2" }),
+      el("stars", 300, 280, { n: 6, id: "stars2" }),
+      el("rocket", 480, 200, { s: 0.8, id: "rocket2" }),
+    ], diffs: [
+      df("moon", "ukuran", "Bulan mengecil", 50), df("rocket1", "hilang", "Roket hilang", 40),
+      df("astro1", "pindah", "Astronot bergeser", 35), df("planet1", "warna", "Planet berubah warna", 26),
+      df("stars1", "jumlah", "Bintang berkurang", 40), df("sat1", "rotasi", "Satelit berputar", 35),
+      df("ufo1", "tambah", "UFO muncul", 30), df("planet2", "hilang", "Planet kecil hilang", 22),
+      df("stars2", "jumlah", "Bintang bawah berkurang", 35), df("rocket2", "cermin", "Roket berbalik", 35),
+    ] },
+    { name: "Mars", time: 150, els: [
+      skyEl([[0, "#050510"], [0.6, "#0d1b3e"], [1, "#1d2b53"]], { w: "angkasa", stars: true }),
+      el("planet", 280, 190, { r: 55, c: "#e76f51", id: "mars" }),
+      el("rocket", 130, 120, { s: 1, id: "rocket1" }),
+      el("astronaut", 430, 130, { s: 1, id: "astro1" }),
+      el("stars", 100, 300, { n: 8, id: "stars1" }),
+      el("satellite", 400, 300, { s: 0.9, id: "sat1" }),
+      el("planet", 480, 250, { r: 20, c: "#2ec4b6", id: "planet2" }),
+      el("ufo", 180, 300, { s: 0.8, id: "ufo1" }),
+      el("astronaut", 300, 320, { s: 0.9, id: "astro2" }),
+      el("stars", 350, 80, { n: 6, id: "stars2" }),
+      el("rocket", 480, 80, { s: 0.8, id: "rocket2" }),
+    ], diffs: [
+      df("mars", "warna", "Mars berubah warna", 55), df("rocket1", "pindah", "Roket bergeser", 40),
+      df("astro1", "hilang", "Astronot hilang", 35), df("stars1", "jumlah", "Bintang berkurang", 40),
+      df("sat1", "rotasi", "Satelit berputar", 35), df("planet2", "hilang", "Planet kecil hilang", 22),
+      df("ufo1", "pindah", "UFO bergeser", 30), df("astro2", "rotasi", "Astronot miring", 35),
+      df("stars2", "jumlah", "Bintang atas berkurang", 35), df("rocket2", "hilang", "Roket kanan hilang", 35),
+    ] },
+    { name: "UFO", time: 150, els: [
+      skyEl([[0, "#050510"], [0.6, "#0d1b3e"], [1, "#1d2b53"]], { w: "angkasa", stars: true }),
+      el("ufo", 280, 180, { s: 2, id: "ufo1" }),
+      el("planet", 120, 100, { r: 35, id: "planet1" }),
+      el("planet", 450, 280, { r: 30, c: "#2ec4b6", id: "planet2" }),
+      el("rocket", 140, 280, { s: 1, id: "rocket1" }),
+      el("astronaut", 430, 120, { s: 1, id: "astro1" }),
+      el("satellite", 380, 320, { s: 0.9, id: "sat1" }),
+      el("stars", 80, 200, { n: 8, id: "stars1" }),
+      el("stars", 300, 60, { n: 6, id: "stars2" }),
+      el("planet", 200, 320, { r: 22, c: "#b5179e", onlyB: true, id: "planet3" }),
+      el("astronaut", 300, 300, { s: 0.9, id: "astro2" }),
+    ], diffs: [
+      df("ufo1", "rotasi", "UFO miring", 50), df("planet1", "ukuran", "Planet mengecil", 35),
+      df("rocket1", "hilang", "Roket hilang", 40), df("stars1", "jumlah", "Bintang berkurang", 40),
+      df("astro1", "hilang", "Astronot hilang", 35), df("sat1", "pindah", "Satelit bergeser", 35),
+      df("planet2", "warna", "Planet berubah warna", 30), df("stars2", "hilang", "Bintang atas hilang", 35),
+      df("planet3", "tambah", "Planet ungu muncul", 22), df("astro2", "cermin", "Astronot berbalik", 35),
+    ] },
+    { name: "Astronot", time: 150, els: [
+      skyEl([[0, "#050510"], [0.6, "#0d1b3e"], [1, "#1d2b53"]], { w: "angkasa", stars: true }),
+      el("planet", 280, 90, { r: 45, c: "#ff6b6b", id: "planet1" }),
+      el("moon", 470, 90, { r: 35, rB: 22, id: "moon1" }),
+      el("astronaut", 280, 200, { s: 1.6, id: "astro1" }),
+      el("rocket", 140, 140, { s: 1, id: "rocket1" }),
+      el("satellite", 400, 320, { s: 0.9, id: "sat1" }),
+      el("stars", 100, 200, { n: 8, id: "stars1" }),
+      el("ufo", 380, 140, { s: 1, id: "ufo1" }),
+      el("stars", 360, 50, { n: 6, id: "stars2" }),
+      el("planet", 120, 300, { r: 40, c: "#2ec4b6", id: "planet2" }),
+      el("astronaut", 450, 200, { s: 0.9, id: "astro2" }),
+    ], diffs: [
+      df("astro1", "rotasi", "Astronot miring", 40), df("planet1", "warna", "Planet berubah warna", 45),
+      df("rocket1", "pindah", "Roket bergeser", 40), df("stars1", "jumlah", "Bintang berkurang", 40),
+      df("sat1", "hilang", "Satelit hilang", 35), df("moon1", "ukuran", "Bulan kecil mengecil", 35),
+      df("ufo1", "hilang", "UFO hilang", 30), df("planet2", "pindah", "Planet biru bergeser", 40),
+      df("stars2", "jumlah", "Bintang atas berkurang", 35), df("astro2", "hilang", "Astronot kanan hilang", 35),
+    ] },
+    { name: "Komet", time: 150, els: [
+      skyEl([[0, "#050510"], [0.6, "#0d1b3e"], [1, "#1d2b53"]], { w: "angkasa", stars: true }),
+      el("raw", 0, 0, { id: "comet", svg: `<g><circle cx="280" cy="150" r="14" fill="#fff"/><path d="M280 150 L200 190 M280 150 L220 200 M280 150 L250 210" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><circle cx="200" cy="190" r="3" fill="#fff" opacity=".7"/><circle cx="220" cy="200" r="2.5" fill="#fff" opacity=".6"/></g>` }),
+      el("planet", 120, 100, { r: 35, id: "planet1" }),
+      el("planet", 450, 280, { r: 30, c: "#2ec4b6", id: "planet2" }),
+      el("rocket", 140, 280, { s: 1, id: "rocket1" }),
+      el("ufo", 420, 120, { s: 1, id: "ufo1" }),
+      el("satellite", 350, 320, { s: 0.9, id: "sat1" }),
+      el("stars", 80, 200, { n: 8, id: "stars1" }),
+      el("astronaut", 300, 300, { s: 0.9, id: "astro1" }),
+      el("stars", 400, 60, { n: 6, id: "stars2" }),
+      el("moon", 480, 200, { r: 24, rB: 14, id: "moon1" }),
+    ], diffs: [
+      df("comet", "rotasi", "Komet miring", 40, 280, 150), df("planet1", "hilang", "Planet hilang", 35),
+      df("stars1", "jumlah", "Bintang berkurang", 40), df("rocket1", "ukuran", "Roket mengecil", 40),
+      df("ufo1", "hilang", "UFO hilang", 30), df("sat1", "pindah", "Satelit bergeser", 35),
+      df("planet2", "warna", "Planet berubah warna", 30), df("astro1", "cermin", "Astronot berbalik", 35),
+      df("stars2", "jumlah", "Bintang atas berkurang", 35), df("moon1", "ukuran", "Bulan mengecil", 24),
+    ] },
+  ],
+  laut: [
+    { name: "Kapal Karam", time: 180, els: [
+      skyEl([[0, "#0077b6"], [0.5, "#0096c7"], [1, "#48cae4"]], { w: "laut" }),
+      el("raw", 0, 0, { id: "rays", svg: `<path d="M120 0 L180 0 L150 200 L100 200 Z" fill="#fff" opacity=".12"/><path d="M380 0 L440 0 L420 220 L360 220 Z" fill="#fff" opacity=".12"/>` }),
+      el("hill", 280, 330, { w: 320, h: 60, c: "#e8d8a8", c2: "#d9c27a", id: "sand" }),
+      el("boat", 280, 180, { s: 1.1, id: "boat" }),
+      el("raw", 0, 0, { id: "chest", svg: `<g><path d="M200 320 h44 l-6 -20 h-32 Z" fill="#8b5a2b"/><path d="M200 300 h44 l-6 -10 h-32 Z" fill="#a67c52"/><rect x="218" y="304" width="8" height="10" fill="#ffd93b"/><circle cx="208" cy="312" r="3" fill="#ffd93b"/></g>` }),
+      el("coral", 120, 300, { s: 1.3, id: "coral1" }),
+      el("coral", 460, 300, { s: 1.4, c: "#b5179e", id: "coral2" }),
+      el("fish", 180, 240, { s: 0.8, c: "#ff4d6d", id: "fish1" }),
+      el("fish", 380, 250, { s: 0.7, c: "#ffd93b", flip: -1, id: "fish2" }),
+      el("whale", 420, 100, { s: 0.9, id: "whale" }),
+      el("school", 120, 90, { n: 5, id: "school" }),
+      el("bubbles", 320, 140, { n: 6, id: "bub" }),
+      el("starfish", 340, 330, { s: 1, onlyB: true, id: "star1" }),
+      el("shell", 280, 340, { s: 1, id: "shell1" }),
+    ], diffs: [
+      df("boat", "rotasi", "Kapal miring", 45), df("chest", "hilang", "Peti harta hilang", 40, 222, 310),
+      df("coral1", "ukuran", "Karang mengecil", 35), df("fish1", "cermin", "Ikan berbalik arah", 25),
+      df("whale", "warna", "Paus berubah warna", 45), df("bub", "jumlah", "Gelembung bertambah", 35),
+      df("star1", "tambah", "Bintang laut muncul", 25), df("shell1", "hilang", "Kerang hilang", 22),
+      df("school", "jumlah", "Kawanan ikan berkurang", 45), df("coral2", "warna", "Karang ungu berubah warna", 35),
+    ] },
+    { name: "Gurita", time: 150, els: [
+      skyEl([[0, "#0077b6"], [0.5, "#0096c7"], [1, "#48cae4"]], { w: "laut" }),
+      el("hill", 280, 335, { w: 320, h: 50, c: "#e8d8a8", c2: "#d9c27a", id: "sand" }),
+      el("raw", 0, 0, { id: "octo", svg: `<g><ellipse cx="280" cy="170" rx="40" ry="34" fill="#b5179e"/><circle cx="264" cy="160" r="4" fill="#fff"/><circle cx="264" cy="160" r="2" fill="#222"/><circle cx="296" cy="160" r="4" fill="#fff"/><circle cx="296" cy="160" r="2" fill="#222"/><path d="M244 196 q-8 20 -4 34 M264 200 q-4 22 0 36 M280 202 q0 22 4 36 M296 200 q4 22 8 34 M316 196 q8 20 12 32" stroke="#b5179e" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="240" cy="232" r="3" fill="#fff" opacity=".7"/><circle cx="264" cy="238" r="3" fill="#fff" opacity=".7"/><circle cx="284" cy="240" r="3" fill="#fff" opacity=".7"/><circle cx="304" cy="236" r="3" fill="#fff" opacity=".7"/><circle cx="328" cy="230" r="3" fill="#fff" opacity=".7"/></g>` }),
+      el("coral", 120, 300, { s: 1.4, id: "coral1" }),
+      el("coral", 460, 300, { s: 1.3, c: "#ff6b6b", id: "coral2" }),
+      el("fish", 150, 120, { s: 0.8, c: "#ffd93b", id: "fish1" }),
+      el("fish", 420, 120, { s: 0.7, c: "#ff4d6d", flip: -1, id: "fish2" }),
+      el("school", 280, 90, { n: 5, id: "school" }),
+      el("bubbles", 340, 140, { n: 6, id: "bub" }),
+      el("starfish", 200, 330, { s: 1, onlyB: true, id: "star1" }),
+      el("shell", 380, 335, { s: 1, id: "shell1" }),
+      el("whale", 480, 200, { s: 0.7, id: "whale" }),
+    ], diffs: [
+      df("octo", "rotasi", "Gurita miring", 50, 280, 190), df("coral1", "warna", "Karang berubah warna", 35),
+      df("fish1", "hilang", "Ikan kuning hilang", 25), df("star1", "tambah", "Bintang laut muncul", 25),
+      df("bub", "jumlah", "Gelembung bertambah", 35), df("shell1", "hilang", "Kerang hilang", 22),
+      df("whale", "pindah", "Paus bergeser", 40), df("coral2", "ukuran", "Karang mengecil", 35),
+      df("school", "jumlah", "Kawanan ikan berkurang", 45), df("fish2", "cermin", "Ikan berbalik arah", 25),
+    ] },
+    { name: "Hiu", time: 150, els: [
+      skyEl([[0, "#0077b6"], [0.5, "#0096c7"], [1, "#48cae4"]], { w: "laut" }),
+      el("hill", 280, 335, { w: 320, h: 50, c: "#e8d8a8", c2: "#d9c27a", id: "sand" }),
+      el("raw", 0, 0, { id: "shark", svg: `<g><path d="M200 180 Q280 140 360 180 Q340 210 280 212 Q220 210 200 180" fill="#6c757d"/><path d="M360 180 L400 160 L392 185 L402 200 Z" fill="#6c757d"/><path d="M260 158 L270 138 L282 158 Z" fill="#6c757d"/><circle cx="330" cy="172" r="4" fill="#222"/><circle cx="329" cy="171" r="1.5" fill="#fff"/><path d="M340 192 q-14 6 -28 0" stroke="#fff" stroke-width="2" fill="none"/><path d="M240 196 q10 -6 20 0 M280 200 q10 -6 20 0" stroke="#495057" stroke-width="2" fill="none"/></g>` }),
+      el("school", 140, 100, { n: 6, id: "school" }),
+      el("coral", 120, 300, { s: 1.3, id: "coral1" }),
+      el("coral", 470, 300, { s: 1.4, c: "#b5179e", id: "coral2" }),
+      el("bubbles", 380, 130, { n: 6, id: "bub" }),
+      el("starfish", 250, 330, { s: 1, id: "star1" }),
+      el("fish", 200, 250, { s: 0.8, c: "#ff4d6d", id: "fish1" }),
+      el("fish", 420, 250, { s: 0.7, c: "#ffd93b", flip: -1, id: "fish2" }),
+      el("diver", 450, 150, { s: 0.8, id: "diver" }),
+      el("shell", 350, 335, { s: 1, id: "shell1" }),
+    ], diffs: [
+      df("shark", "rotasi", "Hiu miring", 55, 300, 180), df("school", "jumlah", "Kawanan ikan berkurang", 45),
+      df("coral1", "ukuran", "Karang mengecil", 35), df("bub", "jumlah", "Gelembung bertambah", 35),
+      df("star1", "warna", "Bintang laut berubah warna", 25), df("diver", "hilang", "Penyelam hilang", 35),
+      df("fish1", "cermin", "Ikan berbalik arah", 25), df("coral2", "hilang", "Karang ungu hilang", 35),
+      df("fish2", "pindah", "Ikan kuning bergeser", 25), df("shell1", "hilang", "Kerang hilang", 22),
+    ] },
+    { name: "Kerang Raksasa", time: 150, els: [
+      skyEl([[0, "#0077b6"], [0.5, "#0096c7"], [1, "#48cae4"]], { w: "laut" }),
+      el("hill", 280, 335, { w: 320, h: 50, c: "#e8d8a8", c2: "#d9c27a", id: "sand" }),
+      el("shell", 280, 220, { s: 2.5, id: "shell1" }),
+      el("raw", 0, 0, { id: "pearl", svg: `<g><circle cx="280" cy="210" r="16" fill="#fff"/><circle cx="274" cy="204" r="5" fill="#fff" opacity=".9"/><circle cx="280" cy="210" r="16" fill="none" stroke="#e9ecef" stroke-width="2"/></g>` }),
+      el("coral", 120, 290, { s: 1.6, id: "coral1" }),
+      el("coral", 450, 290, { s: 1.5, c: "#b5179e", id: "coral2" }),
+      el("whale", 400, 110, { s: 1, id: "whale" }),
+      el("school", 130, 100, { n: 5, id: "school" }),
+      el("fish", 200, 250, { s: 0.8, c: "#ff4d6d", id: "fish1" }),
+      el("fish", 380, 250, { s: 0.7, c: "#ffd93b", flip: -1, id: "fish2" }),
+      el("bubbles", 340, 140, { n: 6, id: "bub" }),
+      el("starfish", 180, 330, { s: 1, id: "star1" }),
+      el("starfish", 380, 330, { s: 1, onlyB: true, id: "star2" }),
+    ], diffs: [
+      df("shell1", "ukuran", "Kerang mengecil", 45), df("coral1", "warna", "Karang berubah warna", 40),
+      df("fish1", "cermin", "Ikan berbalik arah", 25), df("star2", "tambah", "Bintang laut muncul", 25),
+      df("bub", "jumlah", "Gelembung bertambah", 35), df("whale", "pindah", "Paus bergeser", 45),
+      df("school", "jumlah", "Kawanan ikan berkurang", 45), df("coral2", "hilang", "Karang ungu hilang", 40),
+      df("fish2", "warna", "Ikan berubah warna", 25), df("star1", "warna", "Bintang laut berubah warna", 25),
+    ] },
+    { name: "Ubur-Ubur", time: 150, els: [
+      skyEl([[0, "#0077b6"], [0.5, "#0096c7"], [1, "#48cae4"]], { w: "laut" }),
+      el("hill", 280, 335, { w: 320, h: 50, c: "#e8d8a8", c2: "#d9c27a", id: "sand" }),
+      el("raw", 0, 0, { id: "jelly", svg: `<g><path d="M230 170 A50 40 0 0 1 330 170 Z" fill="#ff8fa3" opacity=".85"/><path d="M230 170 A50 40 0 0 1 330 170" fill="none" stroke="#fff" stroke-width="2"/><path d="M240 170 q-6 30 0 50 M265 170 q-4 34 2 54 M290 170 q4 30 0 52 M315 170 q6 30 0 48" stroke="#ff8fa3" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="265" cy="150" r="4" fill="#fff" opacity=".8"/><circle cx="295" cy="145" r="3" fill="#fff" opacity=".8"/></g>` }),
+      el("fish", 140, 120, { s: 0.8, c: "#ffd93b", id: "fish1" }),
+      el("coral", 120, 300, { s: 1.4, id: "coral1" }),
+      el("coral", 460, 300, { s: 1.3, c: "#b5179e", id: "coral2" }),
+      el("bubbles", 350, 130, { n: 6, id: "bub" }),
+      el("starfish", 220, 330, { s: 1, id: "star1" }),
+      el("whale", 420, 110, { s: 0.9, id: "whale" }),
+      el("school", 280, 90, { n: 5, id: "school" }),
+      el("fish", 400, 250, { s: 0.7, c: "#ff4d6d", flip: -1, id: "fish2" }),
+      el("shell", 340, 335, { s: 1, id: "shell1" }),
+    ], diffs: [
+      df("jelly", "rotasi", "Ubur-ubur miring", 50, 280, 185), df("fish1", "hilang", "Ikan kuning hilang", 25),
+      df("coral1", "ukuran", "Karang mengecil", 35), df("bub", "jumlah", "Gelembung bertambah", 35),
+      df("star1", "warna", "Bintang laut berubah warna", 25), df("whale", "warna", "Paus berubah warna", 45),
+      df("school", "cermin", "Kawanan ikan berbalik", 45), df("fish2", "pindah", "Ikan bergeser", 25),
+      df("shell1", "hilang", "Kerang hilang", 22), df("coral2", "hilang", "Karang ungu hilang", 35),
+    ] },
+    { name: "Terumbu Karang", time: 180, els: [
+      skyEl([[0, "#0077b6"], [0.5, "#0096c7"], [1, "#48cae4"]], { w: "laut" }),
+      el("hill", 280, 335, { w: 320, h: 50, c: "#e8d8a8", c2: "#d9c27a", id: "sand" }),
+      el("coral", 280, 250, { s: 1.8, id: "coral1" }),
+      el("coral", 120, 300, { s: 1.4, c: "#ff9f1c", id: "coral2" }),
+      el("coral", 460, 300, { s: 1.5, c: "#b5179e", id: "coral3" }),
+      el("fish", 180, 150, { s: 0.8, c: "#ffd93b", id: "fish1" }),
+      el("fish", 380, 150, { s: 0.7, c: "#ff4d6d", flip: -1, id: "fish2" }),
+      el("school", 280, 100, { n: 5, id: "school" }),
+      el("bubbles", 340, 200, { n: 6, id: "bub" }),
+      el("starfish", 220, 330, { s: 1, onlyB: true, id: "star1" }),
+      el("shell", 350, 335, { s: 1, id: "shell1" }),
+      el("whale", 430, 220, { s: 0.8, id: "whale" }),
+    ], diffs: [
+      df("coral1", "ukuran", "Karang besar mengecil", 50), df("coral2", "warna", "Karang oranye berubah warna", 35),
+      df("coral3", "hilang", "Karang ungu hilang", 40), df("fish1", "cermin", "Ikan berbalik arah", 25),
+      df("star1", "tambah", "Bintang laut muncul", 25), df("bub", "jumlah", "Gelembung bertambah", 35),
+      df("shell1", "hilang", "Kerang hilang", 22), df("fish2", "pindah", "Ikan bergeser", 25),
+      df("school", "jumlah", "Kawanan ikan berkurang", 45), df("whale", "warna", "Paus berubah warna", 40),
+    ] },
+  ],
+  gurun: [
+    { name: "Piramida", time: 150, els: [
+      skyEl([[0, "#ffd166"], [0.55, "#f4a261"], [1, "#e76f51"]], { w: "gurun", sun: { x: 430, y: 80, r: 40, c: "#ff9f1c", exprB: "frown" }, id: "sun" }),
+      el("cloud", 150, 50, { s: 0.9, id: "cloud1" }),
+      el("hill", 280, 300, { w: 360, h: 70, c: "#f4d58d", c2: "#e8c07a", id: "dunes" }),
+      el("pyramid", 280, 220, { s: 1.2, id: "pyr1" }),
+      el("pyramid", 120, 280, { s: 0.6, id: "pyr2" }),
+      el("cactus", 450, 290, { s: 1, id: "cactus1" }),
+      el("camel", 180, 300, { s: 0.9, id: "camel1" }),
+      el("rock", 380, 330, { s: 1, id: "rock1" }),
+      el("birds", 250, 70, { n: 3, id: "birds" }),
+      el("cactus", 80, 300, { s: 0.8, id: "cactus2" }),
+      el("rock", 500, 320, { s: 0.9, id: "rock2" }),
+    ], diffs: [
+      df("pyr1", "ukuran", "Piramida mengecil", 55), df("pyr2", "hilang", "Piramida kecil hilang", 35),
+      df("cactus1", "hilang", "Kaktus hilang", 35), df("camel1", "pindah", "Unta bergeser", 45),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 40, 430, 80), df("rock1", "warna", "Batu berubah warna", 22),
+      df("birds", "jumlah", "Burung berkurang", 45), df("dunes", "ukuran", "Bukit pasir mengecil", 60),
+      df("cactus2", "hilang", "Kaktus kecil hilang", 30), df("rock2", "pindah", "Batu bergeser", 22),
+    ] },
+    { name: "Kaktus Raksasa", time: 150, els: [
+      skyEl([[0, "#ffd166"], [0.55, "#f4a261"], [1, "#e76f51"]], { w: "gurun" }),
+      el("sun", 430, 80, { r: 40, c: "#ff9f1c", rB: 28, id: "sun" }),
+      el("hill", 280, 300, { w: 340, h: 70, c: "#f4d58d", c2: "#e8c07a", id: "dunes" }),
+      el("cactus", 280, 230, { s: 1.8, id: "cactus1" }),
+      el("cactus", 120, 300, { s: 1, id: "cactus2" }),
+      el("cactus", 450, 300, { s: 0.9, id: "cactus3" }),
+      el("rock", 200, 330, { s: 1, id: "rock1" }),
+      el("rock", 380, 330, { s: 0.9, id: "rock2" }),
+      el("camel", 330, 310, { s: 0.8, id: "camel1" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("flower", 70, 335, { c: "#ff4d6d", id: "flower1" }),
+    ], diffs: [
+      df("cactus1", "ukuran", "Kaktus raksasa mengecil", 55), df("cactus2", "hilang", "Kaktus kiri hilang", 35),
+      df("rock1", "warna", "Batu berubah warna", 22), df("birds", "jumlah", "Burung berkurang", 45),
+      df("camel1", "pindah", "Unta bergeser", 40), df("sun", "ukuran", "Matahari mengecil", 40),
+      df("flower1", "warna", "Bunga berubah warna", 22), df("cactus3", "rotasi", "Kaktus kanan miring", 35),
+      df("rock2", "hilang", "Batu kanan hilang", 22), df("dunes", "pindah", "Bukit pasir bergeser", 42),
+    ] },
+    { name: "Unta & Oasis", time: 150, els: [
+      skyEl([[0, "#ffd166"], [0.55, "#f4a261"], [1, "#e76f51"]], { w: "gurun", sun: { x: 430, y: 80, r: 40, c: "#ff9f1c", exprB: "frown" }, id: "sun" }),
+      el("rect", 280, 300, { w: 560, h: 120, c: "#f4d58d", id: "sand" }),
+      el("rect", 280, 300, { w: 280, h: 60, c: "#48cae4", rx: 30, id: "oasis" }),
+      el("camel", 280, 220, { s: 1.1, id: "camel1" }),
+      el("palm", 150, 260, { s: 0.9, id: "palm1" }),
+      el("palm", 430, 260, { s: 0.85, id: "palm2" }),
+      el("cactus", 90, 310, { s: 1, id: "cactus1" }),
+      el("rock", 480, 320, { s: 1, id: "rock1" }),
+      el("birds", 250, 70, { n: 3, id: "birds" }),
+      el("flower", 200, 330, { c: "#fff", id: "flower1" }),
+      el("crab", 340, 320, { s: 0.9, onlyB: true, id: "crab1" }),
+    ], diffs: [
+      df("camel1", "rotasi", "Unta miring", 50), df("palm1", "ukuran", "Palem mengecil", 55),
+      df("cactus1", "hilang", "Kaktus hilang", 35), df("sun", "ekspresi", "Matahari berubah ekspresi", 40, 430, 80),
+      df("birds", "jumlah", "Burung berkurang", 45), df("rock1", "warna", "Batu berubah warna", 22),
+      df("oasis", "ukuran", "Oasis mengecil", 50, 280, 300), df("palm2", "hilang", "Palem kanan hilang", 50),
+      df("flower1", "pindah", "Bunga bergeser", 22), df("crab1", "tambah", "Kepiting muncul", 25),
+    ] },
+    { name: "Badai Pasir", time: 150, els: [
+      skyEl([[0, "#f4d58d"], [0.6, "#e8c07a"], [1, "#d9a05b"]], { w: "gurun" }),
+      el("sun", 430, 80, { r: 36, c: "#fff3b0", onlyA: true, id: "sun" }),
+      el("raw", 0, 0, { id: "wind", svg: `<g stroke="#fff" stroke-width="3" fill="none" opacity=".6"><path d="M0 120 q140 -20 280 0 t280 0"/><path d="M0 160 q140 -16 280 0 t280 0"/><path d="M0 200 q140 -20 280 0 t280 0"/></g>` }),
+      el("hill", 280, 300, { w: 360, h: 70, c: "#f4d58d", c2: "#e8c07a", id: "dunes" }),
+      el("camel", 280, 230, { s: 1, id: "camel1" }),
+      el("cactus", 120, 300, { s: 1, id: "cactus1" }),
+      el("pyramid", 440, 260, { s: 0.8, id: "pyr1" }),
+      el("rock", 200, 330, { s: 1, id: "rock1" }),
+      el("birds", 250, 70, { n: 3, onlyB: true, id: "birds" }),
+      el("rock", 480, 320, { s: 0.9, id: "rock2" }),
+      el("cactus", 70, 315, { s: 0.8, id: "cactus2" }),
+    ], diffs: [
+      df("camel1", "hilang", "Unta hilang", 45), df("cactus1", "ukuran", "Kaktus mengecil", 35),
+      df("pyr1", "pindah", "Piramida bergeser", 45), df("sun", "hilang", "Matahari hilang", 40),
+      df("dunes", "rotasi", "Bukit pasir miring", 60, 280, 300), df("birds", "tambah", "Burung muncul", 45),
+      df("rock1", "warna", "Batu berubah warna", 22), df("wind", "rotasi", "Angin miring", 50, 280, 160),
+      df("rock2", "hilang", "Batu kanan hilang", 22), df("cactus2", "pindah", "Kaktus kecil bergeser", 30),
+    ] },
+    { name: "Sphinx", time: 150, els: [
+      skyEl([[0, "#ffd166"], [0.55, "#f4a261"], [1, "#e76f51"]], { w: "gurun", sun: { x: 430, y: 80, r: 40, c: "#ff9f1c", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 310, { w: 340, h: 60, c: "#f4d58d", c2: "#e8c07a", id: "dunes" }),
+      el("raw", 0, 0, { id: "sphinx", svg: `<g><path d="M200 280 L200 230 Q200 200 240 200 L320 200 Q360 200 360 230 L360 280 Z" fill="#f4d58d"/><circle cx="280" cy="175" r="26" fill="#f4d58d"/><path d="M254 175 L230 140 L280 160 L330 140 L306 175 Z" fill="#e8c07a"/><circle cx="270" cy="172" r="3" fill="#222"/><circle cx="290" cy="172" r="3" fill="#222"/><path d="M270 186 q10 4 20 0" stroke="#8b5a2b" stroke-width="2" fill="none"/><path d="M240 280 L240 240 M320 280 L320 240" stroke="#d9a05b" stroke-width="3"/></g>` }),
+      el("pyramid", 120, 280, { s: 0.7, id: "pyr1" }),
+      el("pyramid", 460, 290, { s: 0.6, id: "pyr2" }),
+      el("cactus", 70, 315, { s: 0.9, id: "cactus1" }),
+      el("camel", 400, 310, { s: 0.85, id: "camel1" }),
+      el("birds", 250, 70, { n: 3, id: "birds" }),
+      el("rock", 200, 330, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("sphinx", "rotasi", "Sphinx miring", 55, 280, 210), df("pyr1", "ukuran", "Piramida mengecil", 40),
+      df("cactus1", "hilang", "Kaktus hilang", 30), df("sun", "ekspresi", "Matahari berubah ekspresi", 40, 430, 80),
+      df("birds", "jumlah", "Burung berkurang", 45), df("rock1", "warna", "Batu berubah warna", 22),
+      df("camel1", "pindah", "Unta bergeser", 40), df("pyr2", "hilang", "Piramida kanan hilang", 30),
+      df("dunes", "pindah", "Bukit pasir bergeser", 60),
+    ] },
+    { name: "Kota Gurun", time: 150, els: [
+      skyEl([[0, "#ffd166"], [0.55, "#f4a261"], [1, "#e76f51"]], { w: "gurun", sun: { x: 430, y: 80, r: 40, c: "#ff9f1c", exprB: "frown" }, id: "sun" }),
+      el("raw", 0, 0, { id: "city", svg: `<g><rect x="80" y="180" width="80" height="100" fill="#ffe8c2" stroke="#d9a05b" stroke-width="2"/><rect x="180" y="150" width="90" height="130" fill="#f4d58d" stroke="#d9a05b" stroke-width="2"/><circle cx="225" cy="140" r="25" fill="#e8c07a"/><rect x="290" y="190" width="70" height="90" fill="#ffe8c2" stroke="#d9a05b" stroke-width="2"/><rect x="380" y="160" width="80" height="120" fill="#f4d58d" stroke="#d9a05b" stroke-width="2"/><circle cx="420" cy="150" r="22" fill="#e8c07a"/></g>` }),
+      el("pyramid", 480, 280, { s: 0.6, id: "pyr1" }),
+      el("palm", 120, 280, { s: 0.9, id: "palm1" }),
+      el("camel", 280, 310, { s: 0.9, id: "camel1" }),
+      el("cactus", 500, 320, { s: 0.8, onlyB: true, id: "cactus1" }),
+      el("birds", 250, 70, { n: 3, id: "birds" }),
+      el("rock", 180, 335, { s: 1, id: "rock1" }),
+      el("flower", 380, 335, { c: "#ff4d6d", id: "flower1" }),
+      el("cactus", 60, 320, { s: 0.9, id: "cactus2" }),
+    ], diffs: [
+      df("city", "rotasi", "Kota miring", 55, 280, 210), df("pyr1", "hilang", "Piramida hilang", 30),
+      df("palm1", "ukuran", "Palem mengecil", 55), df("camel1", "pindah", "Unta bergeser", 40),
+      df("birds", "jumlah", "Burung berkurang", 45), df("cactus1", "tambah", "Kaktus muncul", 30),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 40, 430, 80), df("rock1", "warna", "Batu berubah warna", 22),
+      df("flower1", "hilang", "Bunga hilang", 22), df("cactus2", "hilang", "Kaktus kiri hilang", 30),
+    ] },
+    { name: "Matahari Gurun", time: 150, els: [
+      skyEl([[0, "#ffd166"], [0.55, "#f4a261"], [1, "#e76f51"]], { w: "gurun" }),
+      el("sun", 280, 140, { r: 55, c: "#ff9f1c", expr: "smile", exprB: "frown", id: "sun" }),
+      el("hill", 280, 300, { w: 360, h: 70, c: "#f4d58d", c2: "#e8c07a", id: "dunes" }),
+      el("cactus", 120, 300, { s: 1.1, id: "cactus1" }),
+      el("cactus", 450, 300, { s: 1, id: "cactus2" }),
+      el("camel", 330, 310, { s: 0.9, id: "camel1" }),
+      el("pyramid", 200, 270, { s: 0.7, id: "pyr1" }),
+      el("birds", 350, 70, { n: 3, id: "birds" }),
+      el("rock", 70, 335, { s: 1, id: "rock1" }),
+      el("flower", 480, 335, { c: "#ff4d6d", id: "flower1" }),
+      el("rock", 200, 345, { s: 0.9, onlyB: true, id: "rock2" }),
+    ], diffs: [
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 55), df("cactus1", "hilang", "Kaktus kiri hilang", 35),
+      df("camel1", "rotasi", "Unta miring", 40), df("pyr1", "ukuran", "Piramida mengecil", 40),
+      df("birds", "jumlah", "Burung berkurang", 45), df("rock1", "warna", "Batu berubah warna", 22),
+      df("dunes", "pindah", "Bukit pasir bergeser", 42), df("cactus2", "hilang", "Kaktus kanan hilang", 35),
+      df("flower1", "pindah", "Bunga bergeser", 22), df("rock2", "tambah", "Batu muncul", 22),
+    ] },
+  ],
+  kutub: [
+    { name: "Igloo", time: 150, els: [
+      skyEl([[0, "#a8d8ff"], [0.6, "#dbeeff"], [1, "#ffffff"]], { w: "kutub", sun: { x: 470, y: 55, r: 28, c: "#fff3b0" } }),
+      el("hill", 280, 300, { w: 340, h: 70, c: "#f8f9fa", c2: "#e9ecef", id: "hills" }),
+      el("igloo", 280, 230, { s: 1.3, id: "igloo1" }),
+      el("penguin", 150, 300, { s: 1, id: "pen1" }),
+      el("penguin", 420, 310, { s: 0.9, id: "pen2" }),
+      el("pine", 90, 280, { s: 1, id: "pine1" }),
+      el("pine", 490, 290, { s: 0.9, id: "pine2" }),
+      el("snowman", 350, 320, { s: 0.9, id: "snow1" }),
+      el("flakes", 200, 80, { n: 10, id: "flakes" }),
+      el("flakes", 400, 60, { n: 8, id: "flakes2" }),
+      el("rock", 250, 340, { s: 1, id: "rock1" }),
+      el("bird", 150, 140, { s: 1, id: "bird1" }),
+    ], diffs: [
+      df("igloo1", "ukuran", "Igloo mengecil", 55), df("pen1", "hilang", "Penguin kiri hilang", 30),
+      df("pine1", "hilang", "Pinus kiri hilang", 35), df("snow1", "ekspresi", "Manusia salju berubah ekspresi", 35),
+      df("flakes", "jumlah", "Salju berkurang", 40), df("pen2", "pindah", "Penguin kanan bergeser", 30),
+      df("pine2", "rotasi", "Pinus kanan miring", 35), df("flakes2", "hilang", "Salju kanan hilang", 35),
+      df("rock1", "warna", "Batu berubah warna", 22), df("bird1", "cermin", "Burung berbalik", 25),
+    ] },
+    { name: "Penguin", time: 150, els: [
+      skyEl([[0, "#a8d8ff"], [0.6, "#dbeeff"], [1, "#ffffff"]], { w: "kutub", sun: { x: 470, y: 55, r: 28, c: "#fff3b0" } }),
+      el("hill", 280, 300, { w: 340, h: 70, c: "#f8f9fa", c2: "#e9ecef", id: "hills" }),
+      el("penguin", 280, 220, { s: 1.8, id: "pen1" }),
+      el("penguin", 180, 315, { s: 0.9, id: "pen2" }),
+      el("igloo", 470, 290, { s: 1, id: "igloo1" }),
+      el("snowman", 120, 300, { s: 1.3, id: "snow1" }),
+      el("pine", 60, 280, { s: 0.9, id: "pine1" }),
+      el("flakes", 200, 80, { n: 10, id: "flakes" }),
+      el("bird", 350, 120, { s: 1, id: "bird1" }),
+      el("rock", 300, 340, { s: 1, id: "rock1" }),
+      el("flakes", 420, 60, { n: 8, id: "flakes2" }),
+      el("snowman", 60, 320, { s: 0.8, id: "snow2" }),
+    ], diffs: [
+      df("pen1", "ukuran", "Penguin besar mengecil", 50), df("pen2", "hilang", "Penguin kecil hilang", 30),
+      df("igloo1", "rotasi", "Igloo miring", 45), df("flakes", "jumlah", "Salju berkurang", 40),
+      df("snow1", "ekspresi", "Manusia salju berubah ekspresi", 35), df("pine1", "hilang", "Pinus hilang", 30),
+      df("bird1", "cermin", "Burung berbalik", 25), df("rock1", "warna", "Batu berubah warna", 22),
+      df("flakes2", "hilang", "Salju kanan hilang", 35), df("snow2", "hilang", "Manusia salju kecil hilang", 30),
+    ] },
+    { name: "Beruang Kutub", time: 150, els: [
+      skyEl([[0, "#a8d8ff"], [0.6, "#dbeeff"], [1, "#ffffff"]], { w: "kutub", sun: { x: 470, y: 55, r: 28, c: "#fff3b0", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 300, { w: 340, h: 70, c: "#f8f9fa", c2: "#e9ecef", id: "hills" }),
+      el("bear", 280, 220, { s: 1.2, id: "bear1" }),
+      el("penguin", 150, 310, { s: 1, id: "pen1" }),
+      el("igloo", 450, 290, { s: 1, id: "igloo1" }),
+      el("flakes", 200, 80, { n: 10, id: "flakes" }),
+      el("pine", 90, 280, { s: 0.9, id: "pine1" }),
+      el("fish", 380, 330, { s: 0.7, c: "#ff9f1c", onlyB: true, id: "fish1" }),
+      el("bird", 350, 120, { s: 1, id: "bird1" }),
+      el("rock", 250, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("bear1", "rotasi", "Beruang miring", 50), df("pen1", "hilang", "Penguin hilang", 30),
+      df("igloo1", "ukuran", "Igloo mengecil", 45), df("flakes", "jumlah", "Salju berkurang", 40),
+      df("pine1", "hilang", "Pinus hilang", 30), df("fish1", "tambah", "Ikan muncul", 25),
+      df("bird1", "pindah", "Burung bergeser", 25), df("sun", "ekspresi", "Matahari berubah ekspresi", 40, 470, 55),
+      df("hills", "pindah", "Bukit salju bergeser", 42), df("rock1", "warna", "Batu berubah warna", 22),
+    ] },
+    { name: "Aurora", time: 150, els: [
+      skyEl([[0, "#0d1b3e"], [0.6, "#1d2b53"], [1, "#2d6a4f"]], { w: "kutub", stars: true }),
+      el("moon", 470, 55, { r: 26, rB: 16, id: "moon" }),
+      el("raw", 0, 0, { id: "aurora", svg: `<g opacity=".8"><path d="M60 120 Q180 60 280 110 T500 100" stroke="#2ec4b6" stroke-width="18" fill="none" opacity=".55"/><path d="M60 150 Q180 90 280 140 T500 130" stroke="#7ec850" stroke-width="14" fill="none" opacity=".5"/><path d="M60 90 Q180 40 280 85 T500 75" stroke="#b5179e" stroke-width="10" fill="none" opacity=".4"/></g>` }),
+      el("stars", 100, 60, { n: 8, id: "stars1" }),
+      el("stars", 350, 180, { n: 6, id: "stars2" }),
+      el("pine", 120, 280, { s: 1.1, id: "pine1" }),
+      el("pine", 460, 290, { s: 1, id: "pine2" }),
+      el("igloo", 280, 260, { s: 1.1, id: "igloo1" }),
+      el("penguin", 180, 320, { s: 0.9, id: "pen1" }),
+      el("hill", 280, 320, { w: 340, h: 50, c: "#f8f9fa", c2: "#e9ecef", id: "hills" }),
+      el("flakes", 250, 200, { n: 8, id: "flakes1" }),
+    ], diffs: [
+      df("aurora", "rotasi", "Aurora miring", 50, 280, 115), df("stars1", "jumlah", "Bintang berkurang", 40),
+      df("pine1", "hilang", "Pinus kiri hilang", 35), df("igloo1", "ukuran", "Igloo mengecil", 45),
+      df("pen1", "pindah", "Penguin bergeser", 30), df("moon", "ukuran", "Bulan mengecil", 36),
+      df("stars2", "hilang", "Bintang tengah hilang", 35), df("pine2", "hilang", "Pinus kanan hilang", 35),
+      df("hills", "pindah", "Bukit salju bergeser", 45), df("flakes1", "jumlah", "Salju berkurang", 35),
+    ] },
+    { name: "Anjing Laut", time: 150, els: [
+      skyEl([[0, "#a8d8ff"], [0.6, "#dbeeff"], [1, "#ffffff"]], { w: "kutub", sun: { x: 470, y: 55, r: 28, c: "#fff3b0", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 300, { w: 340, h: 70, c: "#f8f9fa", c2: "#e9ecef", id: "hills" }),
+      el("raw", 0, 0, { id: "seal", svg: `<g><ellipse cx="280" cy="230" rx="52" ry="22" fill="#9c9c9c"/><circle cx="326" cy="214" r="14" fill="#9c9c9c"/><circle cx="330" cy="210" r="2.5" fill="#222"/><ellipse cx="340" cy="218" rx="5" ry="3.5" fill="#777"/><path d="M232 232 q-14 4 -18 14 M232 240 q-12 8 -8 16" stroke="#9c9c9c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M290 250 q-4 8 -10 10 M310 250 q0 8 -6 12" stroke="#777" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="300" cy="222" r="3" fill="#777" opacity=".6"/></g>` }),
+      el("penguin", 150, 310, { s: 1, id: "pen1" }),
+      el("igloo", 450, 290, { s: 1, id: "igloo1" }),
+      el("flakes", 200, 80, { n: 10, id: "flakes" }),
+      el("fish", 380, 330, { s: 0.7, c: "#ff9f1c", onlyB: true, id: "fish1" }),
+      el("pine", 90, 280, { s: 0.9, id: "pine1" }),
+      el("bird", 350, 120, { s: 1, id: "bird1" }),
+      el("rock", 250, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("seal", "rotasi", "Anjing laut miring", 50, 280, 230), df("pen1", "hilang", "Penguin hilang", 30),
+      df("igloo1", "hilang", "Igloo hilang", 45), df("flakes", "jumlah", "Salju berkurang", 40),
+      df("fish1", "tambah", "Ikan muncul", 25), df("pine1", "ukuran", "Pinus mengecil", 35),
+      df("bird1", "cermin", "Burung berbalik", 25), df("sun", "ekspresi", "Matahari berubah ekspresi", 40, 470, 55),
+      df("hills", "pindah", "Bukit salju bergeser", 42), df("rock1", "warna", "Batu berubah warna", 22),
+    ] },
+    { name: "Manusia Salju", time: 150, els: [
+      skyEl([[0, "#a8d8ff"], [0.6, "#dbeeff"], [1, "#ffffff"]], { w: "kutub", sun: { x: 470, y: 55, r: 28, c: "#fff3b0" } }),
+      el("hill", 280, 300, { w: 340, h: 70, c: "#f8f9fa", c2: "#e9ecef", id: "hills" }),
+      el("snowman", 280, 220, { s: 1.6, id: "snow1" }),
+      el("snowman", 130, 300, { s: 1, id: "snow2" }),
+      el("snowman", 450, 310, { s: 0.9, id: "snow3" }),
+      el("pine", 90, 260, { s: 1, id: "pine1" }),
+      el("pine", 500, 280, { s: 0.9, id: "pine2" }),
+      el("igloo", 350, 320, { s: 0.8, id: "igloo1" }),
+      el("flakes", 200, 80, { n: 10, id: "flakes" }),
+      el("penguin", 200, 330, { s: 0.9, id: "pen1" }),
+      el("rock", 300, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("snow1", "ekspresi", "Manusia salju berubah ekspresi", 45), df("snow2", "hilang", "Manusia salju kiri hilang", 35),
+      df("pine1", "ukuran", "Pinus mengecil", 35), df("igloo1", "rotasi", "Igloo miring", 40),
+      df("flakes", "jumlah", "Salju berkurang", 40), df("pen1", "pindah", "Penguin bergeser", 30),
+      df("rock1", "warna", "Batu berubah warna", 22), df("snow3", "hilang", "Manusia salju kanan hilang", 30),
+      df("pine2", "hilang", "Pinus kanan hilang", 35), df("hills", "ukuran", "Bukit salju mengecil", 36),
+    ] },
+  ],
+  pasar: [
+    { name: "Pasar Ikan", time: 150, els: [
+      skyEl([[0, "#a8e0ff"], [1, "#fff3c4"]], { w: "pasar", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("stall", 280, 200, { s: 1.1, id: "stall1" }),
+      el("fish", 215, 185, { s: 0.8, c: "#ff4d6d", id: "fish1" }),
+      el("fish", 340, 180, { s: 0.7, c: "#ffd93b", flip: -1, id: "fish2" }),
+      el("fish", 215, 220, { s: 0.75, c: "#4361ee", id: "fish3" }),
+      el("raw", 0, 0, { id: "basket", svg: `<g><rect x="120" y="290" width="60" height="30" rx="6" fill="#8b5a2b"/><path d="M120 290 q30 -14 60 0" stroke="#8b5a2b" stroke-width="3" fill="none"/></g>` }),
+      el("raw", 0, 0, { id: "cat", svg: `<g><ellipse cx="420" cy="320" rx="18" ry="12" fill="#ff8fa3"/><circle cx="434" cy="312" r="9" fill="#ff8fa3"/><path d="M428 304 l-4 -6 M440 304 l4 -6" stroke="#ff8fa3" stroke-width="3" stroke-linecap="round"/><circle cx="438" cy="312" r="4" fill="#e63946"/><path d="M404 318 q-8 6 -4 12" stroke="#ff8fa3" stroke-width="5" fill="none" stroke-linecap="round"/></g>` }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("balloon", 450, 90, { s: 0.8, id: "balloon1" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+    ], diffs: [
+      df("stall1", "warna", "Kios berubah warna", 50), df("fish1", "hilang", "Ikan merah hilang", 25),
+      df("basket", "hilang", "Keranjang hilang", 30, 150, 305), df("cat", "hilang", "Kucing hilang", 25, 420, 320),
+      df("balloon1", "warna", "Balon berubah warna", 30), df("birds", "jumlah", "Burung berkurang", 45),
+      df("fish2", "pindah", "Ikan kuning bergeser", 25), df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55),
+      df("fish3", "cermin", "Ikan biru berbalik", 25), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+    ] },
+    { name: "Pasar Bunga", time: 150, els: [
+      skyEl([[0, "#a8e0ff"], [1, "#fff3c4"]], { w: "pasar", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("stall", 280, 200, { s: 1.1, id: "stall1" }),
+      el("flowers", 180, 250, { n: 5, id: "flowers" }),
+      el("flowers", 380, 250, { n: 4, id: "flowers2" }),
+      el("bflower", 280, 270, { c: "#ff4d6d", id: "bflower1" }),
+      el("rose", 150, 320, { pat: "a", id: "rose1" }),
+      el("rose", 420, 320, { pat: "a", id: "rose2" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("raw", 0, 0, { id: "bee1", svg: `<g><ellipse cx="200" cy="160" rx="8" ry="6" fill="#ffd93b"/><ellipse cx="200" cy="160" rx="11" ry="3.5" fill="#fff" opacity=".8"/><circle cx="207" cy="158" r="1.5" fill="#222"/></g>` }),
+      el("birds", 250, 70, { n: 3, id: "birds" }),
+      el("butterfly", 120, 120, { c: "#4361ee", id: "bfly2" }),
+    ], diffs: [
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("rose1", "pola", "Mawar berubah pola", 30),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("bee1", "hilang", "Lebah hilang", 20, 200, 160),
+      df("stall1", "warna", "Kios berubah warna", 50), df("bflower1", "warna", "Bunga besar berubah warna", 35),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("flowers2", "jumlah", "Bunga kanan berkurang", 40),
+      df("rose2", "hilang", "Mawar kanan hilang", 30), df("bfly2", "cermin", "Kupu-kupu biru berbalik", 22),
+    ] },
+    { name: "Toko Buah", time: 150, els: [
+      skyEl([[0, "#a8e0ff"], [1, "#fff3c4"]], { w: "pasar", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("stall", 280, 200, { s: 1.1, id: "stall1" }),
+      el("raw", 0, 0, { id: "fruit1", svg: `<g><circle cx="180" cy="310" r="9" fill="#ff4d6d"/><circle cx="198" cy="312" r="9" fill="#ff4d6d"/><circle cx="189" cy="300" r="9" fill="#ff4d6d"/></g>` }),
+      el("raw", 0, 0, { id: "fruit2", svg: `<g><circle cx="390" cy="310" r="9" fill="#ff9f1c"/><circle cx="408" cy="312" r="9" fill="#ff9f1c"/><circle cx="399" cy="300" r="9" fill="#ff9f1c"/></g>` }),
+      el("raw", 0, 0, { id: "basket", svg: `<g><rect x="450" y="290" width="60" height="30" rx="6" fill="#8b5a2b"/><circle cx="470" cy="282" r="8" fill="#ffd93b"/><circle cx="490" cy="282" r="8" fill="#ff9f1c"/></g>` }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("balloon", 450, 90, { s: 0.8, id: "balloon1" }),
+      el("flower", 90, 330, { c: "#ff4d6d", id: "flower1" }),
+      el("butterfly", 150, 140, { c: "#4361ee", id: "bfly2" }),
+    ], diffs: [
+      df("fruit1", "hilang", "Apel hilang", 28, 189, 306), df("fruit2", "hilang", "Jeruk hilang", 28, 399, 306),
+      df("basket", "hilang", "Keranjang hilang", 30, 480, 300), df("bfly", "cermin", "Kupu-kupu berbalik", 22),
+      df("birds", "jumlah", "Burung berkurang", 45), df("balloon1", "pindah", "Balon bergeser", 30),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("stall1", "warna", "Kios berubah warna", 50),
+      df("flower1", "warna", "Bunga berubah warna", 22), df("bfly2", "hilang", "Kupu-kupu biru hilang", 22),
+    ] },
+    { name: "Pasar Malam", time: 150, els: [
+      skyEl([[0, "#0d1b3e"], [0.6, "#3a2b5c"], [1, "#6d28d9"]], { w: "pasar", stars: true }),
+      el("moon", 470, 55, { r: 26, rB: 16, id: "moon" }),
+      el("hill", 280, 290, { w: 340, h: 60, c: "#1b4332", c2: "#14301f", id: "hills" }),
+      el("stall", 280, 200, { s: 1.1, id: "stall1" }),
+      el("lantern", 180, 150, { s: 1, id: "lan1" }),
+      el("lantern", 380, 150, { s: 1, c: "#ff9f1c", id: "lan2" }),
+      el("stars", 100, 60, { n: 8, id: "stars1" }),
+      el("fish", 150, 300, { s: 0.8, c: "#ff4d6d", id: "fish1" }),
+      el("balloon", 430, 100, { s: 0.8, id: "balloon1" }),
+      el("butterfly", 300, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("stars", 400, 200, { n: 6, id: "stars2" }),
+      el("rock", 280, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("lan1", "warna", "Lampion berubah warna", 30), df("stall1", "hilang", "Kios hilang", 50),
+      df("stars1", "jumlah", "Bintang berkurang", 40), df("moon", "ukuran", "Bulan mengecil", 36),
+      df("fish1", "cermin", "Ikan berbalik arah", 25), df("balloon1", "pindah", "Balon bergeser", 30),
+      df("lan2", "hilang", "Lampion kuning hilang", 30), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("stars2", "jumlah", "Bintang tengah berkurang", 35), df("rock1", "warna", "Batu berubah warna", 22),
+    ] },
+    { name: "Gerobak Sayur", time: 150, els: [
+      skyEl([[0, "#a8e0ff"], [1, "#fff3c4"]], { w: "pasar", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("raw", 0, 0, { id: "cart", svg: `<g><circle cx="250" cy="300" r="14" fill="#333"/><circle cx="330" cy="300" r="14" fill="#333"/><path d="M230 260 h120 l-10 30 h-100 Z" fill="#c0c0c0" stroke="#666" stroke-width="2"/><rect x="235" y="244" width="110" height="16" rx="4" fill="#ff9f1c"/><circle cx="260" cy="238" r="8" fill="#2e9e44"/><circle cx="290" cy="238" r="8" fill="#ff4d6d"/><circle cx="320" cy="238" r="8" fill="#ffd93b"/></g>` }),
+      el("stall", 120, 200, { s: 1, id: "stall1" }),
+      el("stall", 450, 200, { s: 1, c: "#2ec4b6", id: "stall2" }),
+      el("flowers", 180, 330, { n: 4, id: "flowers" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("birds", 250, 70, { n: 3, id: "birds" }),
+      el("flower", 90, 330, { c: "#ff4d6d", id: "flower1" }),
+      el("rock", 480, 330, { s: 1, id: "rock1" }),
+      el("butterfly", 150, 140, { c: "#4361ee", id: "bfly2" }),
+    ], diffs: [
+      df("cart", "rotasi", "Gerobak miring", 45, 290, 270), df("stall1", "warna", "Kios kiri berubah warna", 45),
+      df("stall2", "hilang", "Kios kanan hilang", 45), df("flowers", "jumlah", "Sayuran berkurang", 40),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("birds", "jumlah", "Burung berkurang", 45),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("flower1", "pindah", "Bunga bergeser", 22),
+      df("rock1", "hilang", "Batu hilang", 22), df("bfly2", "cermin", "Kupu-kupu biru berbalik", 22),
+    ] },
+    { name: "Pedagang Kue", time: 150, els: [
+      skyEl([[0, "#a8e0ff"], [1, "#fff3c4"]], { w: "pasar", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("stall", 280, 200, { s: 1.1, id: "stall1" }),
+      el("raw", 0, 0, { id: "table", svg: `<g><rect x="110" y="300" width="80" height="10" fill="#a67c52"/><rect x="116" y="310" width="8" height="26" fill="#8b5a2b"/><rect x="176" y="310" width="8" height="26" fill="#8b5a2b"/></g>` }),
+      el("raw", 0, 0, { id: "cake", svg: `<g><ellipse cx="150" cy="296" rx="34" ry="9" fill="#fff" stroke="#ccc" stroke-width="2"/><circle cx="142" cy="286" r="8" fill="#ff4d6d"/><circle cx="158" cy="284" r="8" fill="#ff9f1c"/><circle cx="150" cy="276" r="7" fill="#b5179e"/></g>` }),
+      el("balloon", 450, 90, { s: 0.8, id: "balloon1" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("flowers", 380, 330, { n: 4, id: "flowers" }),
+      el("flower", 90, 335, { c: "#ff4d6d", id: "flower1" }),
+      el("mush", 480, 330, { s: 1, id: "mush1" }),
+      el("butterfly", 120, 140, { c: "#4361ee", id: "bfly2" }),
+    ], diffs: [
+      df("cake", "hilang", "Kue hilang", 30, 150, 285), df("balloon1", "pindah", "Balon bergeser", 30),
+      df("birds", "jumlah", "Burung berkurang", 45), df("bfly", "cermin", "Kupu-kupu berbalik", 22),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("flowers", "jumlah", "Bunga berkurang", 40),
+      df("flower1", "warna", "Bunga berubah warna", 22), df("mush1", "warna", "Jamur berubah warna", 24),
+      df("stall1", "warna", "Kios berubah warna", 50), df("bfly2", "warna", "Kupu-kupu biru berubah warna", 22),
+    ] },
+  ],
+  kereta: [
+    { name: "Kereta Cepat", time: 150, els: [
+      skyEl([[0, "#a8e0ff"], [1, "#ffe8c2"]], { w: "kereta", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 300, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("train", 280, 220, { s: 1.1, id: "train1" }),
+      el("raw", 0, 0, { id: "rail", svg: `<g><rect x="20" y="300" width="520" height="6" fill="#666"/><rect x="20" y="312" width="520" height="6" fill="#666"/><path d="M40 300 v24 M80 300 v24 M120 300 v24 M160 300 v24 M200 300 v24 M240 300 v24 M280 300 v24 M320 300 v24 M360 300 v24 M400 300 v24 M440 300 v24 M480 300 v24 M520 300 v24" stroke="#999" stroke-width="4"/></g>` }),
+      el("cloud", 120, 80, { s: 1, id: "cloud1" }),
+      el("birds", 350, 70, { n: 3, id: "birds" }),
+      el("tree", 100, 270, { s: 1, id: "tree1" }),
+      el("tree", 480, 270, { s: 0.9, id: "tree2" }),
+      el("flower", 200, 330, { c: "#ff4d6d", id: "flower1" }),
+      el("rock", 400, 330, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("train1", "warna", "Kereta berubah warna", 55), df("rail", "rotasi", "Rel miring", 50, 40, 306),
+      df("cloud1", "hilang", "Awan hilang", 35), df("birds", "jumlah", "Burung berkurang", 45),
+      df("hills", "ukuran", "Bukit mengecil", 60), df("tree1", "hilang", "Pohon kiri hilang", 35),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("tree2", "warna", "Pohon kanan berubah warna", 35),
+      df("flower1", "warna", "Bunga berubah warna", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+    { name: "Terowongan", time: 150, els: [
+      skyEl([[0, "#a8e0ff"], [1, "#ffe8c2"]], { w: "kereta", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("rect", 280, 330, { w: 560, h: 60, c: "#8ac926", id: "grass" }),
+      el("raw", 0, 0, { id: "tunnel", svg: `<g><path d="M200 340 L200 220 Q200 140 280 140 Q360 140 360 220 L360 340 Z" fill="#8b5a2b"/><path d="M230 340 L230 230 Q230 170 280 170 Q330 170 330 230 L330 340 Z" fill="#222"/></g>` }),
+      el("train", 280, 300, { s: 0.9, id: "train1" }),
+      el("tree", 100, 280, { s: 1, id: "tree1" }),
+      el("tree", 480, 280, { s: 0.9, id: "tree2" }),
+      el("bush", 150, 330, { s: 1, id: "bush1" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("cloud", 420, 80, { s: 1, id: "cloud1" }),
+      el("flower", 200, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("rock", 400, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("tunnel", "rotasi", "Terowongan miring", 50, 280, 240), df("train1", "pindah", "Kereta bergeser", 45),
+      df("tree1", "hilang", "Pohon kiri hilang", 35), df("bush1", "ukuran", "Semak mengecil", 35),
+      df("birds", "jumlah", "Burung berkurang", 45), df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55),
+      df("cloud1", "hilang", "Awan hilang", 35), df("tree2", "warna", "Pohon kanan berubah warna", 35),
+      df("flower1", "hilang", "Bunga hilang", 22), df("rock1", "warna", "Batu berubah warna", 22),
+    ] },
+    { name: "Peron Hujan", time: 150, els: [
+      skyEl([[0, "#a8a8a8"], [1, "#d3d3d3"]], { w: "kereta", cloud: true }),
+      el("rect", 280, 300, { w: 560, h: 60, c: "#b0b0b0", id: "platform" }),
+      el("train", 280, 200, { s: 1, id: "train1" }),
+      el("umb", 150, 260, { s: 1, id: "umb1" }),
+      el("umb", 420, 260, { s: 0.9, id: "umb2" }),
+      el("raw", 0, 0, { id: "rain", svg: `<g stroke="#4a90d9" stroke-width="2" opacity=".6"><path d="M100 100 l-6 16 M140 80 l-6 16 M180 110 l-6 16 M220 90 l-6 16 M260 110 l-6 16 M300 80 l-6 16 M340 100 l-6 16 M380 90 l-6 16 M420 110 l-6 16 M460 80 l-6 16 M500 100 l-6 16"/></g>` }),
+      el("raw", 0, 0, { id: "lamp", svg: `<g><rect x="80" y="200" width="6" height="90" fill="#333"/><circle cx="83" cy="195" r="10" fill="#ffd93b"/><circle cx="83" cy="195" r="16" fill="#ffd93b" opacity=".3"/></g>` }),
+      el("raw", 0, 0, { id: "person", onlyB: true, svg: `<g><circle cx="350" cy="260" r="10" fill="#ffdbac"/><rect x="342" y="270" width="16" height="30" rx="5" fill="#4361ee"/><rect x="344" y="300" width="5" height="20" fill="#333"/><rect x="351" y="300" width="5" height="20" fill="#333"/></g>` }),
+      el("cloud", 200, 60, { s: 1, id: "cloud1" }),
+      el("birds", 420, 60, { n: 3, id: "birds" }),
+      el("flower", 480, 330, { c: "#ff4d6d", id: "flower1" }),
+    ], diffs: [
+      df("train1", "warna", "Kereta berubah warna", 55), df("umb1", "hilang", "Payung kiri hilang", 35),
+      df("rain", "hilang", "Hujan berhenti", 50, 280, 100), df("lamp", "hilang", "Lampu hilang", 30, 83, 240),
+      df("person", "tambah", "Penumpang muncul", 30, 350, 280), df("cloud1", "hilang", "Awan hilang", 35),
+      df("umb2", "ukuran", "Payung kanan mengecil", 30), df("platform", "warna", "Peron berubah warna", 55),
+      df("birds", "hilang", "Burung hilang", 40), df("flower1", "warna", "Bunga berubah warna", 22),
+    ] },
+    { name: "Kereta Uap", time: 150, els: [
+      skyEl([[0, "#a8e0ff"], [1, "#ffe8c2"]], { w: "kereta", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 300, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("train", 280, 220, { s: 1.1, id: "train1" }),
+      el("bubbles", 200, 120, { n: 6, id: "smoke" }),
+      el("bubbles", 350, 110, { n: 4, id: "smoke2" }),
+      el("tree", 100, 280, { s: 1, id: "tree1" }),
+      el("tree", 480, 280, { s: 0.9, id: "tree2" }),
+      el("birds", 300, 70, { n: 3, id: "birds" }),
+      el("cloud", 120, 80, { s: 1, id: "cloud1" }),
+      el("flower", 200, 340, { c: "#ff4d6d", id: "flower1" }),
+    ], diffs: [
+      df("train1", "rotasi", "Kereta miring", 55), df("smoke", "jumlah", "Asap berkurang", 40),
+      df("hills", "ukuran", "Bukit mengecil", 60), df("tree1", "hilang", "Pohon kiri hilang", 35),
+      df("birds", "jumlah", "Burung berkurang", 45), df("cloud1", "hilang", "Awan hilang", 35),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("tree2", "warna", "Pohon kanan berubah warna", 35),
+      df("smoke2", "hilang", "Asap kanan hilang", 35), df("flower1", "hilang", "Bunga hilang", 22),
+    ] },
+    { name: "Jembatan Rel", time: 150, els: [
+      skyEl([[0, "#a8e0ff"], [1, "#ffe8c2"]], { w: "kereta", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("raw", 0, 0, { id: "bridge", svg: `<g><rect x="60" y="240" width="440" height="16" fill="#8b5a2b"/><path d="M60 256 L280 300 L500 256" stroke="#8b5a2b" stroke-width="8" fill="none"/><path d="M60 256 v40 M160 266 v30 M280 296 v10 M400 266 v30 M500 256 v40" stroke="#8b5a2b" stroke-width="6"/></g>` }),
+      el("train", 280, 200, { s: 0.9, id: "train1" }),
+      el("rect", 280, 340, { w: 560, h: 60, c: "#4a90d9", id: "river" }),
+      el("tree", 100, 280, { s: 1, id: "tree1" }),
+      el("bush", 450, 320, { s: 1, id: "bush1" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("cloud", 420, 80, { s: 1, id: "cloud1" }),
+      el("flower", 150, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("rock", 380, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("bridge", "rotasi", "Jembatan miring", 50, 280, 270), df("train1", "pindah", "Kereta bergeser", 45),
+      df("tree1", "hilang", "Pohon hilang", 35), df("bush1", "warna", "Semak berubah warna", 30),
+      df("birds", "jumlah", "Burung berkurang", 45), df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55),
+      df("river", "warna", "Sungai berubah warna", 55), df("cloud1", "hilang", "Awan hilang", 35),
+      df("flower1", "warna", "Bunga berubah warna", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+    { name: "Depo Kereta", time: 150, els: [
+      skyEl([[0, "#a8e0ff"], [1, "#ffe8c2"]], { w: "kereta", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("raw", 0, 0, { id: "depot", svg: `<g><rect x="180" y="140" width="200" height="120" fill="#c0c0c0"/><rect x="200" y="160" width="40" height="40" fill="#4a90d9"/><rect x="260" y="160" width="40" height="40" fill="#4a90d9"/><rect x="320" y="160" width="40" height="40" fill="#4a90d9"/><rect x="250" y="220" width="60" height="40" fill="#8b5a2b"/></g>` }),
+      el("train", 150, 290, { s: 0.9, id: "train1" }),
+      el("train", 420, 290, { s: 0.8, c: "#2ec4b6", id: "train2" }),
+      el("raw", 0, 0, { id: "lamp", svg: `<g><rect x="90" y="220" width="6" height="80" fill="#333"/><circle cx="93" cy="215" r="9" fill="#ffd93b"/></g>` }),
+      el("cloud", 150, 70, { s: 1, id: "cloud1" }),
+      el("rock", 280, 330, { s: 1, id: "rock1" }),
+      el("birds", 300, 70, { n: 3, id: "birds" }),
+      el("flower", 200, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("tree", 480, 300, { s: 0.9, id: "tree1" }),
+    ], diffs: [
+      df("depot", "rotasi", "Depo miring", 55, 280, 200), df("train1", "warna", "Kereta kiri berubah warna", 45),
+      df("train2", "hilang", "Kereta kanan hilang", 40), df("lamp", "hilang", "Lampu hilang", 30, 93, 250),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("cloud1", "hilang", "Awan hilang", 35),
+      df("rock1", "warna", "Batu berubah warna", 22), df("birds", "jumlah", "Burung berkurang", 40),
+      df("flower1", "hilang", "Bunga hilang", 22), df("tree1", "hilang", "Pohon hilang", 30),
+    ] },
+  ],
+  pustaka: [
+    { name: "Ruang Baca", time: 150, els: [
+      skyEl([[0, "#ffe8c2"], [1, "#f4d58d"]], { w: "pustaka" }),
+      el("rect", 280, 320, { w: 560, h: 80, c: "#c9a876", id: "floor" }),
+      el("bookshelf", 280, 200, { s: 1.2, id: "shelf1" }),
+      el("desk", 120, 300, { s: 1, id: "desk1" }),
+      el("globe", 450, 280, { s: 1, id: "globe1" }),
+      el("raw", 0, 0, { id: "lamp", svg: `<g><rect x="90" y="180" width="6" height="80" fill="#333"/><circle cx="93" cy="175" r="12" fill="#ffd93b"/><circle cx="93" cy="175" r="18" fill="#ffd93b" opacity=".3"/></g>` }),
+      el("raw", 0, 0, { id: "chair", onlyB: true, svg: `<g><rect x="380" y="280" width="50" height="10" rx="4" fill="#8b5a2b"/><rect x="380" y="240" width="10" height="40" fill="#8b5a2b"/><rect x="384" y="290" width="6" height="30" fill="#8b5a2b"/><rect x="420" y="290" width="6" height="30" fill="#8b5a2b"/></g>` }),
+      el("raw", 0, 0, { id: "window", svg: `<g><rect x="460" y="60" width="70" height="90" rx="6" fill="#a8e0ff" stroke="#8b5a2b" stroke-width="4"/><path d="M495 60 v90 M460 105 h70" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("raw", 0, 0, { id: "clock", svg: `<g><circle cx="60" cy="90" r="22" fill="#fff" stroke="#333" stroke-width="3"/><path d="M60 90 v-12 M60 90 h9" stroke="#333" stroke-width="3" stroke-linecap="round"/></g>` }),
+      el("flower", 200, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("butterfly", 350, 140, { c: "#ff9f1c", id: "bfly" }),
+    ], diffs: [
+      df("shelf1", "ukuran", "Rak buku mengecil", 55), df("desk1", "hilang", "Meja hilang", 40),
+      df("globe1", "warna", "Globe berubah warna", 35), df("lamp", "hilang", "Lampu hilang", 30, 93, 220),
+      df("chair", "tambah", "Kursi muncul", 35, 400, 300), df("window", "rotasi", "Jendela miring", 40, 495, 105),
+      df("clock", "hilang", "Jam hilang", 28, 60, 90), df("floor", "warna", "Lantai berubah warna", 60),
+      df("flower1", "hilang", "Bunga hilang", 22), df("bfly", "cermin", "Kupu-kupu berbalik", 22),
+    ] },
+    { name: "Rak Buku", time: 150, els: [
+      skyEl([[0, "#ffe8c2"], [1, "#f4d58d"]], { w: "pustaka" }),
+      el("rect", 280, 320, { w: 560, h: 80, c: "#c9a876", id: "floor" }),
+      el("bookshelf", 280, 200, { s: 1.5, id: "shelf1" }),
+      el("bookshelf", 110, 250, { s: 0.9, id: "shelf2" }),
+      el("raw", 0, 0, { id: "ladder", svg: `<g><path d="M420 340 L450 200 M440 340 L470 200" stroke="#8b5a2b" stroke-width="6"/><path d="M426 300 h22 M432 260 h22 M438 220 h22" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("globe", 500, 310, { s: 0.9, id: "globe1" }),
+      el("raw", 0, 0, { id: "cat", onlyB: true, svg: `<g><ellipse cx="60" cy="320" rx="18" ry="12" fill="#ff8fa3"/><circle cx="74" cy="312" r="9" fill="#ff8fa3"/><path d="M68 304 l-4 -6 M80 304 l4 -6" stroke="#ff8fa3" stroke-width="3" stroke-linecap="round"/><circle cx="78" cy="312" r="4" fill="#e63946"/></g>` }),
+      el("raw", 0, 0, { id: "window", svg: `<g><rect x="460" y="60" width="70" height="90" rx="6" fill="#a8e0ff" stroke="#8b5a2b" stroke-width="4"/><path d="M495 60 v90 M460 105 h70" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("flower", 200, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 150, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("shelf1", "ukuran", "Rak besar mengecil", 55), df("shelf2", "hilang", "Rak kecil hilang", 40),
+      df("ladder", "rotasi", "Tangga miring", 45, 445, 270), df("globe1", "pindah", "Globe bergeser", 35),
+      df("cat", "tambah", "Kucing muncul", 25, 60, 320), df("window", "hilang", "Jendela hilang", 35, 500, 90),
+      df("floor", "warna", "Lantai berubah warna", 60), df("flower1", "warna", "Bunga berubah warna", 22),
+      df("bfly", "cermin", "Kupu-kupu berbalik", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+    { name: "Peta Dunia", time: 150, els: [
+      skyEl([[0, "#ffe8c2"], [1, "#f4d58d"]], { w: "pustaka" }),
+      el("rect", 280, 320, { w: 560, h: 80, c: "#c9a876", id: "floor" }),
+      el("globe", 280, 200, { s: 1.8, id: "globe1" }),
+      el("raw", 0, 0, { id: "map", svg: `<g><rect x="60" y="80" width="120" height="80" rx="6" fill="#f4d58d" stroke="#8b5a2b" stroke-width="4"/><circle cx="110" cy="120" r="16" fill="#2e9e44"/><circle cx="150" cy="110" r="10" fill="#2e9e44"/><circle cx="130" cy="140" r="8" fill="#4a90d9"/></g>` }),
+      el("bookshelf", 450, 250, { s: 0.9, id: "shelf1" }),
+      el("desk", 120, 300, { s: 1, id: "desk1" }),
+      el("raw", 0, 0, { id: "compass", onlyB: true, svg: `<g><circle cx="400" cy="320" r="18" fill="#fff" stroke="#333" stroke-width="3"/><path d="M400 320 L412 308" stroke="#e63946" stroke-width="4"/><path d="M400 320 L388 332" stroke="#333" stroke-width="4"/></g>` }),
+      el("raw", 0, 0, { id: "window", svg: `<g><rect x="460" y="60" width="70" height="90" rx="6" fill="#a8e0ff" stroke="#8b5a2b" stroke-width="4"/><path d="M495 60 v90 M460 105 h70" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("flower", 200, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 60, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("globe1", "ukuran", "Globe mengecil", 55), df("map", "rotasi", "Peta miring", 45, 120, 120),
+      df("shelf1", "hilang", "Rak buku hilang", 40), df("desk1", "hilang", "Meja hilang", 40),
+      df("compass", "tambah", "Kompas muncul", 25, 400, 320), df("window", "hilang", "Jendela hilang", 30, 500, 80),
+      df("floor", "warna", "Lantai berubah warna", 60), df("flower1", "warna", "Bunga berubah warna", 22),
+      df("bfly", "hilang", "Kupu-kupu hilang", 22), df("rock1", "pindah", "Batu bergeser", 22),
+    ] },
+    { name: "Sudut Anak", time: 150, els: [
+      skyEl([[0, "#ffe8c2"], [1, "#f4d58d"]], { w: "pustaka" }),
+      el("rect", 280, 320, { w: 560, h: 80, c: "#c9a876", id: "floor" }),
+      el("bookshelf", 120, 220, { s: 1, id: "shelf1" }),
+      el("desk", 450, 280, { s: 1, id: "desk1" }),
+      el("raw", 0, 0, { id: "toys", onlyB: true, svg: `<g><rect x="260" y="300" width="30" height="30" fill="#ff4d6d"/><rect x="292" y="300" width="30" height="30" fill="#4361ee"/><rect x="276" y="268" width="30" height="30" fill="#ffd93b"/></g>` }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("flowers", 200, 330, { n: 4, id: "flowers" }),
+      el("rect", 280, 345, { w: 240, h: 30, c: "#ff9f1c", id: "rug" }),
+      el("raw", 0, 0, { id: "window", svg: `<g><rect x="460" y="60" width="70" height="90" rx="6" fill="#a8e0ff" stroke="#8b5a2b" stroke-width="4"/><path d="M495 60 v90 M460 105 h70" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("globe", 60, 320, { s: 0.9, id: "globe1" }),
+      el("butterfly", 150, 140, { c: "#4361ee", id: "bfly2" }),
+    ], diffs: [
+      df("shelf1", "hilang", "Rak buku hilang", 40), df("desk1", "rotasi", "Meja miring", 40),
+      df("toys", "tambah", "Mainan muncul", 30, 300, 290), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("rug", "warna", "Karpet berubah warna", 50),
+      df("window", "hilang", "Jendela hilang", 30, 500, 90), df("floor", "warna", "Lantai berubah warna", 60, 520, 340),
+      df("globe1", "pindah", "Globe bergeser", 30), df("bfly2", "cermin", "Kupu-kupu biru berbalik", 22),
+    ] },
+    { name: "Arsip Lama", time: 150, els: [
+      skyEl([[0, "#ffe8c2"], [1, "#f4d58d"]], { w: "pustaka" }),
+      el("rect", 280, 320, { w: 560, h: 80, c: "#c9a876", id: "floor" }),
+      el("bookshelf", 280, 200, { s: 1.2, id: "shelf1" }),
+      el("raw", 0, 0, { id: "box", svg: `<g><rect x="120" y="290" width="60" height="40" rx="4" fill="#c9a876" stroke="#8b5a2b" stroke-width="3"/><path d="M120 300 h60" stroke="#8b5a2b" stroke-width="3"/></g>` }),
+      el("globe", 450, 280, { s: 1, id: "globe1" }),
+      el("raw", 0, 0, { id: "lamp", svg: `<g><rect x="90" y="180" width="6" height="80" fill="#333"/><circle cx="93" cy="175" r="12" fill="#ffd93b"/><circle cx="93" cy="175" r="18" fill="#ffd93b" opacity=".3"/></g>` }),
+      el("stars", 200, 120, { n: 6, id: "dust" }),
+      el("raw", 0, 0, { id: "window", svg: `<g><rect x="460" y="60" width="70" height="90" rx="6" fill="#a8e0ff" stroke="#8b5a2b" stroke-width="4"/><path d="M495 60 v90 M460 105 h70" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("flower", 250, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("butterfly", 350, 160, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 400, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("shelf1", "ukuran", "Rak buku mengecil", 55), df("box", "hilang", "Kotak hilang", 30, 150, 310),
+      df("globe1", "warna", "Globe berubah warna", 35), df("lamp", "hilang", "Lampu hilang", 30, 93, 220),
+      df("dust", "jumlah", "Debu berkurang", 40), df("window", "hilang", "Jendela hilang", 30, 500, 90),
+      df("floor", "warna", "Lantai berubah warna", 60, 520, 340), df("flower1", "hilang", "Bunga hilang", 22),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("rock1", "warna", "Batu berubah warna", 22),
+    ] },
+    { name: "Ruang Musik", time: 150, els: [
+      skyEl([[0, "#ffe8c2"], [1, "#f4d58d"]], { w: "pustaka" }),
+      el("rect", 280, 320, { w: 560, h: 80, c: "#c9a876", id: "floor" }),
+      el("raw", 0, 0, { id: "piano", svg: `<g><rect x="180" y="200" width="200" height="90" rx="8" fill="#222"/><rect x="180" y="200" width="200" height="24" fill="#fff"/><path d="M200 200 v24 M220 200 v24 M240 200 v24 M260 200 v24 M280 200 v24 M300 200 v24 M320 200 v24 M340 200 v24 M360 200 v24" stroke="#333" stroke-width="2"/><rect x="260" y="290" width="40" height="50" fill="#222"/></g>` }),
+      el("bookshelf", 110, 220, { s: 0.9, id: "shelf1" }),
+      el("globe", 480, 300, { s: 0.9, id: "globe1" }),
+      el("raw", 0, 0, { id: "notes", onlyB: true, svg: `<g><text x="400" y="120" font-size="28" fill="#333">♪</text><text x="430" y="100" font-size="22" fill="#333">♫</text></g>` }),
+      el("raw", 0, 0, { id: "chair", svg: `<g><rect x="380" y="280" width="50" height="10" rx="4" fill="#8b5a2b"/><rect x="380" y="240" width="10" height="40" fill="#8b5a2b"/><rect x="384" y="290" width="6" height="30" fill="#8b5a2b"/><rect x="420" y="290" width="6" height="30" fill="#8b5a2b"/></g>` }),
+      el("raw", 0, 0, { id: "clock", svg: `<g><circle cx="60" cy="90" r="22" fill="#fff" stroke="#333" stroke-width="3"/><path d="M60 90 v-12 M60 90 h9" stroke="#333" stroke-width="3" stroke-linecap="round"/></g>` }),
+      el("flower", 200, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("butterfly", 150, 140, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 500, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("piano", "rotasi", "Piano miring", 55, 280, 245), df("shelf1", "hilang", "Rak buku hilang", 40),
+      df("globe1", "pindah", "Globe bergeser", 35), df("notes", "tambah", "Not musik muncul", 30, 415, 110),
+      df("chair", "hilang", "Kursi hilang", 30, 400, 300), df("clock", "hilang", "Jam hilang", 28, 60, 90),
+      df("floor", "warna", "Lantai berubah warna", 60), df("flower1", "warna", "Bunga berubah warna", 22),
+      df("bfly", "cermin", "Kupu-kupu berbalik", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+  ],
+  ternak: [
+    { name: "Kandang Ayam", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#fff3c4"]], { w: "ternak", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("barn", 280, 200, { s: 1.1, id: "barn1" }),
+      el("raw", 0, 0, { id: "chicken", svg: `<g><ellipse cx="200" cy="310" rx="14" ry="10" fill="#fff"/><circle cx="212" cy="302" r="7" fill="#fff"/><path d="M212 296 l3 -4 M216 296 l3 -4" stroke="#e63946" stroke-width="2" stroke-linecap="round"/><circle cx="214" cy="300" r="1.5" fill="#222"/><path d="M188 308 l-8 4" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round"/></g>` }),
+      el("windmill", 450, 220, { s: 1, id: "wind1" }),
+      el("raw", 0, 0, { id: "fence", svg: `<g><path d="M60 320 h120 M60 330 h120 M70 310 v30 M100 310 v30 M130 310 v30 M160 310 v30" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("flowers", 300, 340, { n: 4, id: "flowers" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("rock", 480, 330, { s: 1, id: "rock1" }),
+      el("tree", 60, 260, { s: 0.9, id: "tree1" }),
+    ], diffs: [
+      df("barn1", "warna", "Kandang berubah warna", 50), df("chicken", "hilang", "Ayam hilang", 25, 200, 308),
+      df("wind1", "rotasi", "Kincir miring", 40), df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55),
+      df("fence", "hilang", "Pagar hilang", 40, 120, 320), df("flowers", "jumlah", "Bunga berkurang", 40),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("birds", "jumlah", "Burung berkurang", 40),
+      df("rock1", "hilang", "Batu hilang", 22), df("tree1", "hilang", "Pohon hilang", 30),
+    ] },
+    { name: "Ladang Jagung", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#fff3c4"]], { w: "ternak", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("raw", 0, 0, { id: "corn", svg: `<g><path d="M240 340 L250 240 L260 340 Z" fill="#2e9e44"/><path d="M280 340 L290 230 L300 340 Z" fill="#2e9e44"/><path d="M320 340 L330 240 L340 340 Z" fill="#2e9e44"/><ellipse cx="250" cy="270" rx="10" ry="18" fill="#ffd93b"/><ellipse cx="290" cy="260" rx="10" ry="18" fill="#ffd93b"/><ellipse cx="330" cy="270" rx="10" ry="18" fill="#ffd93b"/></g>` }),
+      el("barn", 120, 220, { s: 0.9, id: "barn1" }),
+      el("windmill", 450, 220, { s: 1, id: "wind1" }),
+      el("raw", 0, 0, { id: "scare", onlyB: true, svg: `<g><path d="M380 250 v70" stroke="#8b5a2b" stroke-width="5"/><path d="M350 270 h60" stroke="#8b5a2b" stroke-width="5"/><circle cx="380" cy="240" r="12" fill="#ffdbac"/><path d="M368 232 h24 l-4 -10 h-16 Z" fill="#8b5a2b"/><path d="M356 268 l-8 20 M404 268 l8 20" stroke="#e63946" stroke-width="5" stroke-linecap="round"/></g>` }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("flowers", 150, 340, { n: 4, id: "flowers" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 480, 340, { s: 1, id: "rock1" }),
+      el("tree", 60, 260, { s: 0.9, id: "tree1" }),
+    ], diffs: [
+      df("corn", "hilang", "Jagung hilang", 50, 290, 285), df("barn1", "pindah", "Kandang bergeser", 40),
+      df("wind1", "rotasi", "Kincir miring", 40), df("scare", "tambah", "Orang-orangan muncul", 35, 380, 270),
+      df("birds", "jumlah", "Burung berkurang", 40), df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("rock1", "hilang", "Batu hilang", 22), df("tree1", "hilang", "Pohon hilang", 30),
+    ] },
+    { name: "Kolam Bebek", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#fff3c4"]], { w: "ternak", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("rect", 280, 300, { w: 300, h: 80, c: "#4a90d9", id: "pond" }),
+      el("raw", 0, 0, { id: "duck1", svg: `<g><ellipse cx="200" cy="300" rx="16" ry="10" fill="#fff"/><circle cx="214" cy="292" r="7" fill="#fff"/><path d="M220 292 l8 3 -8 3 Z" fill="#ff9f1c"/><circle cx="216" cy="290" r="1.5" fill="#222"/></g>` }),
+      el("raw", 0, 0, { id: "duck2", onlyB: true, svg: `<g><ellipse cx="360" cy="310" rx="16" ry="10" fill="#fff"/><circle cx="374" cy="302" r="7" fill="#fff"/><path d="M380 302 l8 3 -8 3 Z" fill="#ff9f1c"/><circle cx="376" cy="300" r="1.5" fill="#222"/></g>` }),
+      el("tree", 120, 260, { s: 1, id: "tree1" }),
+      el("bush", 480, 320, { s: 1, id: "bush1" }),
+      el("flowers", 150, 340, { n: 4, id: "flowers" }),
+      el("rock", 400, 340, { s: 1, id: "rock1" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+    ], diffs: [
+      df("pond", "warna", "Kolam berubah warna", 55), df("duck1", "hilang", "Bebek hilang", 25, 200, 300),
+      df("duck2", "tambah", "Bebek muncul", 25, 360, 310), df("tree1", "ukuran", "Pohon mengecil", 35),
+      df("bush1", "hilang", "Semak hilang", 30), df("flowers", "jumlah", "Bunga berkurang", 40),
+      df("rock1", "pindah", "Batu bergeser", 22), df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55),
+      df("birds", "jumlah", "Burung berkurang", 40), df("bfly", "cermin", "Kupu-kupu berbalik", 22),
+    ] },
+    { name: "Lumbung", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#fff3c4"]], { w: "ternak", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("barn", 280, 200, { s: 1.4, id: "barn1" }),
+      el("windmill", 450, 220, { s: 1, id: "wind1" }),
+      el("raw", 0, 0, { id: "hay", svg: `<g><ellipse cx="150" cy="320" rx="30" ry="16" fill="#ffd93b"/><path d="M130 312 q20 -8 40 0 M130 322 q20 -8 40 0" stroke="#e8b90c" stroke-width="2" fill="none"/></g>` }),
+      el("raw", 0, 0, { id: "fence", onlyB: true, svg: `<g><path d="M320 320 h120 M320 330 h120 M330 310 v30 M360 310 v30 M390 310 v30 M420 310 v30" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("flowers", 250, 340, { n: 4, id: "flowers" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 480, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("barn1", "ukuran", "Lumbung mengecil", 55), df("wind1", "rotasi", "Kincir miring", 40),
+      df("hay", "hilang", "Jerami hilang", 30, 150, 320), df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55),
+      df("birds", "jumlah", "Burung berkurang", 40), df("fence", "tambah", "Pagar muncul", 40, 380, 320),
+      df("hills", "ukuran", "Bukit mengecil", 58), df("flowers", "jumlah", "Bunga berkurang", 40),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+    { name: "Kebun Sayur", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#fff3c4"]], { w: "ternak", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("raw", 0, 0, { id: "carrot", svg: `<g><path d="M200 300 L210 330 L220 300 Z" fill="#ff6b35"/><path d="M210 300 q-6 -12 -12 -14 M210 300 q0 -14 4 -16 M210 300 q6 -12 12 -14" stroke="#2e9e44" stroke-width="3" fill="none" stroke-linecap="round"/></g>` }),
+      el("flower", 300, 320, { c: "#ff4d6d", id: "tomato" }),
+      el("barn", 450, 220, { s: 0.9, id: "barn1" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("raw", 0, 0, { id: "fence", svg: `<g><path d="M60 320 h120 M60 330 h120 M70 310 v30 M100 310 v30 M130 310 v30 M160 310 v30" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("flowers", 150, 345, { n: 4, id: "flowers" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("rock", 480, 340, { s: 1, id: "rock1" }),
+      el("tree", 60, 260, { s: 0.9, id: "tree1" }),
+    ], diffs: [
+      df("carrot", "hilang", "Wortel hilang", 25, 210, 315), df("tomato", "warna", "Tomat berubah warna", 25),
+      df("barn1", "warna", "Kandang berubah warna", 45), df("bfly", "cermin", "Kupu-kupu berbalik", 22),
+      df("fence", "hilang", "Pagar hilang", 40, 100, 320), df("flowers", "jumlah", "Bunga berkurang", 40),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("birds", "jumlah", "Burung berkurang", 40),
+      df("rock1", "hilang", "Batu hilang", 22), df("tree1", "hilang", "Pohon hilang", 30),
+    ] },
+    { name: "Traktor", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#fff3c4"]], { w: "ternak", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("raw", 0, 0, { id: "tractor", svg: `<g><circle cx="240" cy="300" r="22" fill="#333"/><circle cx="240" cy="300" r="10" fill="#999"/><circle cx="320" cy="308" r="14" fill="#333"/><circle cx="320" cy="308" r="6" fill="#999"/><rect x="230" y="230" width="100" height="60" rx="8" fill="#e63946"/><rect x="250" y="200" width="50" height="40" rx="6" fill="#4a90d9" stroke="#333" stroke-width="3"/><rect x="330" y="250" width="10" height="40" fill="#333"/></g>` }),
+      el("barn", 120, 220, { s: 0.9, id: "barn1" }),
+      el("windmill", 450, 220, { s: 1, id: "wind1" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("flowers", 150, 340, { n: 4, id: "flowers" }),
+      el("hill", 280, 330, { w: 340, h: 40, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 480, 340, { s: 1, id: "rock1" }),
+      el("tree", 60, 300, { s: 0.9, id: "tree1" }),
+    ], diffs: [
+      df("tractor", "rotasi", "Traktor miring", 50, 280, 260), df("barn1", "hilang", "Kandang hilang", 40),
+      df("wind1", "rotasi", "Kincir miring", 40), df("birds", "jumlah", "Burung berkurang", 40),
+      df("hills", "ukuran", "Bukit mengecil", 60), df("flowers", "jumlah", "Bunga berkurang", 40),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("rock1", "hilang", "Batu hilang", 22), df("tree1", "warna", "Pohon berubah warna", 30),
+    ] },
+  ],
+  gunung: [
+    { name: "Puncak Salju", time: 150, els: [
+      skyEl([[0, "#8ecae6"], [0.6, "#cfeeff"], [1, "#e0fbfc"]], { w: "gunung", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("raw", 0, 0, { id: "mountain", svg: `<g><path d="M140 340 L280 120 L420 340 Z" fill="#6c757d"/><path d="M280 120 L330 200 L300 210 L280 180 L260 210 L230 200 Z" fill="#fff"/><path d="M180 340 L280 120 L380 340 Z" fill="#8d99ae" opacity=".5"/></g>` }),
+      el("pine", 120, 300, { s: 1, id: "pine1" }),
+      el("pine", 460, 300, { s: 0.9, id: "pine2" }),
+      el("snowman", 350, 320, { s: 0.9, id: "snow1" }),
+      el("flakes", 200, 80, { n: 10, id: "flakes" }),
+      el("rock", 200, 340, { s: 1, id: "rock1" }),
+      el("birds", 300, 70, { n: 3, id: "birds" }),
+      el("butterfly", 150, 140, { c: "#ff9f1c", id: "bfly" }),
+      el("flower", 420, 340, { c: "#ff4d6d", id: "flower1" }),
+    ], diffs: [
+      df("mountain", "rotasi", "Gunung miring", 55, 280, 230), df("pine1", "hilang", "Pinus kiri hilang", 35),
+      df("snow1", "ekspresi", "Manusia salju berubah ekspresi", 35), df("flakes", "jumlah", "Salju berkurang", 40),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("rock1", "warna", "Batu berubah warna", 22),
+      df("pine2", "hilang", "Pinus kanan hilang", 35), df("birds", "jumlah", "Burung berkurang", 40),
+      df("bfly", "cermin", "Kupu-kupu berbalik", 22), df("flower1", "hilang", "Bunga hilang", 22),
+    ] },
+    { name: "Air Terjun Gunung", time: 150, els: [
+      skyEl([[0, "#8ecae6"], [0.6, "#cfeeff"], [1, "#e0fbfc"]], { w: "gunung", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("raw", 0, 0, { id: "falls", svg: `<g><rect x="240" y="80" width="80" height="180" rx="10" fill="#4a90d9"/><path d="M250 90 v160 M270 90 v160 M290 90 v160 M310 90 v160" stroke="#a8e0ff" stroke-width="4"/><ellipse cx="280" cy="280" rx="90" ry="22" fill="#a8e0ff" opacity=".8"/></g>` }),
+      el("hill", 280, 300, { w: 340, h: 60, c: "#2e9e44", c2: "#1b6b2e", id: "hills" }),
+      el("pine", 120, 280, { s: 1, id: "pine1" }),
+      el("pine", 460, 290, { s: 0.9, id: "pine2" }),
+      el("rock", 200, 330, { s: 1, id: "rock1" }),
+      el("flowers", 380, 330, { n: 4, id: "flowers" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("tree", 60, 320, { s: 0.9, id: "tree1" }),
+    ], diffs: [
+      df("falls", "rotasi", "Air terjun miring", 50, 280, 180), df("hills", "warna", "Bukit berubah warna", 60),
+      df("pine1", "ukuran", "Pinus mengecil", 35), df("rock1", "hilang", "Batu hilang", 22),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("birds", "jumlah", "Burung berkurang", 40),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("pine2", "hilang", "Pinus kanan hilang", 35),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("tree1", "hilang", "Pohon hilang", 30),
+    ] },
+    { name: "Kabin Gunung", time: 150, els: [
+      skyEl([[0, "#8ecae6"], [0.6, "#cfeeff"], [1, "#e0fbfc"]], { w: "gunung", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("barn", 280, 200, { s: 1.1, c: "#8b5a2b", id: "cabin" }),
+      el("pine", 120, 280, { s: 1, id: "pine1" }),
+      el("pine", 460, 290, { s: 0.9, id: "pine2" }),
+      el("snowman", 350, 320, { s: 0.9, id: "snow1" }),
+      el("flakes", 200, 80, { n: 10, id: "flakes" }),
+      el("rock", 200, 340, { s: 1, id: "rock1" }),
+      el("hill", 280, 320, { w: 340, h: 50, c: "#f8f9fa", c2: "#e9ecef", id: "hills" }),
+      el("birds", 300, 70, { n: 3, id: "birds" }),
+      el("butterfly", 150, 140, { c: "#ff9f1c", id: "bfly" }),
+    ], diffs: [
+      df("cabin", "warna", "Kabin berubah warna", 50), df("pine1", "hilang", "Pinus kiri hilang", 35),
+      df("snow1", "ekspresi", "Manusia salju berubah ekspresi", 35), df("flakes", "jumlah", "Salju berkurang", 40),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("rock1", "pindah", "Batu bergeser", 22),
+      df("pine2", "hilang", "Pinus kanan hilang", 35), df("hills", "pindah", "Bukit salju bergeser", 60),
+      df("birds", "jumlah", "Burung berkurang", 40), df("bfly", "cermin", "Kupu-kupu berbalik", 22),
+    ] },
+    { name: "Pendaki", time: 150, els: [
+      skyEl([[0, "#8ecae6"], [0.6, "#cfeeff"], [1, "#e0fbfc"]], { w: "gunung", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("raw", 0, 0, { id: "climber", svg: `<g><circle cx="280" cy="200" r="12" fill="#ffdbac"/><rect x="270" y="212" width="20" height="34" rx="6" fill="#e63946"/><path d="M270 220 l-14 10 M290 220 l14 10 M272 246 l-6 26 M288 246 l6 26" stroke="#333" stroke-width="5" stroke-linecap="round"/><path d="M280 188 q-14 -6 -18 4" stroke="#4361ee" stroke-width="4" fill="none"/></g>` }),
+      el("raw", 0, 0, { id: "mountain", svg: `<g><path d="M80 340 L200 160 L320 340 Z" fill="#6c757d"/><path d="M200 160 L240 220 L220 230 L200 200 L180 230 L160 220 Z" fill="#fff"/></g>` }),
+      el("pine", 450, 290, { s: 1, id: "pine1" }),
+      el("raw", 0, 0, { id: "flag", onlyB: true, svg: `<g><rect x="380" y="180" width="5" height="80" fill="#333"/><path d="M385 180 h40 l-10 12 10 12 h-40 Z" fill="#ff4d6d"/></g>` }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("rock", 300, 330, { s: 1, id: "rock1" }),
+      el("butterfly", 150, 140, { c: "#ff9f1c", id: "bfly" }),
+      el("flower", 420, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("flakes", 350, 80, { n: 8, id: "flakes" }),
+    ], diffs: [
+      df("climber", "rotasi", "Pendaki miring", 40, 280, 230), df("mountain", "hilang", "Gunung hilang", 50, 200, 250),
+      df("pine1", "ukuran", "Pinus mengecil", 35), df("flag", "tambah", "Bendera muncul", 30, 400, 220),
+      df("birds", "jumlah", "Burung berkurang", 40), df("rock1", "warna", "Batu berubah warna", 22),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("flower1", "hilang", "Bunga hilang", 22), df("flakes", "jumlah", "Salju berkurang", 35),
+    ] },
+    { name: "Lembah Hijau", time: 150, els: [
+      skyEl([[0, "#8ecae6"], [0.6, "#cfeeff"], [1, "#e0fbfc"]], { w: "gunung", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 250, { w: 400, h: 90, c: "#2e9e44", c2: "#1b6b2e", id: "hills" }),
+      el("tree", 180, 220, { s: 1.2, id: "tree1" }),
+      el("bush", 150, 300, { s: 1, id: "bush1" }),
+      el("flowers", 350, 320, { n: 5, id: "flowers" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("rect", 280, 340, { w: 560, h: 40, c: "#4a90d9", id: "river" }),
+      el("rock", 120, 340, { s: 1, id: "rock1" }),
+      el("butterfly", 480, 140, { c: "#4361ee", id: "bfly2" }),
+      el("flower", 480, 320, { c: "#ff4d6d", id: "flower1" }),
+    ], diffs: [
+      df("hills", "ukuran", "Bukit mengecil", 60), df("tree1", "hilang", "Pohon hilang", 40),
+      df("bush1", "warna", "Semak berubah warna", 30), df("flowers", "jumlah", "Bunga berkurang", 40),
+      df("bfly", "cermin", "Kupu-kupu berbalik", 22), df("birds", "pindah", "Burung bergeser", 40),
+      df("river", "warna", "Sungai berubah warna", 55), df("rock1", "hilang", "Batu hilang", 22),
+      df("bfly2", "warna", "Kupu-kupu biru berubah warna", 22), df("flower1", "warna", "Bunga berubah warna", 22),
+    ] },
+    { name: "Matahari Terbit", time: 150, els: [
+      skyEl([[0, "#ffb703"], [0.6, "#fb8500"], [1, "#ff6b35"]], { w: "gunung" }),
+      el("sun", 280, 140, { r: 55, c: "#fff3b0", id: "sun" }),
+      el("hill", 280, 300, { w: 340, h: 60, c: "#2e9e44", c2: "#1b6b2e", id: "hills" }),
+      el("pine", 120, 280, { s: 1, id: "pine1" }),
+      el("pine", 460, 290, { s: 0.9, id: "pine2" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("flowers", 200, 340, { n: 4, id: "flowers" }),
+      el("rock", 400, 340, { s: 1, id: "rock1" }),
+      el("tree", 350, 320, { s: 0.9, id: "tree1" }),
+      el("butterfly", 150, 140, { c: "#ff9f1c", id: "bfly" }),
+      el("butterfly", 450, 140, { c: "#4361ee", id: "bfly2" }),
+    ], diffs: [
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 55), df("hills", "warna", "Bukit berubah warna", 60),
+      df("pine1", "hilang", "Pinus kiri hilang", 35), df("birds", "jumlah", "Burung berkurang", 40),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("rock1", "pindah", "Batu bergeser", 22),
+      df("tree1", "ukuran", "Pohon mengecil", 35), df("pine2", "hilang", "Pinus kanan hilang", 35),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("bfly2", "cermin", "Kupu-kupu biru berbalik", 22),
+    ] },
+  ],
+  festival: [
+    { name: "Kembang Api", time: 150, els: [
+      skyEl([[0, "#0d1b3e"], [0.6, "#3a2b5c"], [1, "#6d28d9"]], { w: "festival", stars: true }),
+      el("moon", 470, 55, { r: 26, rB: 16, id: "moon" }),
+      el("raw", 0, 0, { id: "fireworks", svg: `<g><path d="M280 60 L280 100 M280 60 L310 80 M280 60 L250 80 M280 60 L300 60 M280 60 L260 60" stroke="#ffd93b" stroke-width="3" stroke-linecap="round"/><circle cx="280" cy="60" r="6" fill="#ff4d6d"/><path d="M150 100 L150 130 M150 100 L175 115 M150 100 L125 115" stroke="#2ec4b6" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="100" r="5" fill="#2ec4b6"/><path d="M420 90 L420 120 M420 90 L445 105 M420 90 L395 105" stroke="#b5179e" stroke-width="3" stroke-linecap="round"/><circle cx="420" cy="90" r="5" fill="#b5179e"/></g>` }),
+      el("tent", 120, 260, { s: 1, id: "tent1" }),
+      el("lantern", 200, 150, { s: 1, id: "lan1" }),
+      el("stars", 100, 200, { n: 6, id: "stars1" }),
+      el("stall", 400, 260, { s: 0.9, id: "stall1" }),
+      el("stars", 350, 200, { n: 6, id: "stars2" }),
+      el("balloon", 480, 120, { s: 0.8, id: "balloon1" }),
+      el("butterfly", 200, 200, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 280, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("fireworks", "rotasi", "Kembang api miring", 50, 280, 100), df("tent1", "hilang", "Tenda hilang", 40),
+      df("lan1", "warna", "Lampion berubah warna", 30), df("stars1", "jumlah", "Bintang berkurang", 40),
+      df("moon", "ukuran", "Bulan mengecil", 36), df("stall1", "pindah", "Kios bergeser", 40),
+      df("stars2", "jumlah", "Bintang kanan berkurang", 35), df("balloon1", "hilang", "Balon hilang", 25),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("rock1", "warna", "Batu berubah warna", 22),
+    ] },
+    { name: "Sirkus", time: 150, els: [
+      skyEl([[0, "#0d1b3e"], [0.6, "#3a2b5c"], [1, "#6d28d9"]], { w: "festival", stars: true }),
+      el("moon", 470, 55, { r: 26, rB: 16, id: "moon" }),
+      el("tent", 280, 200, { s: 1.2, id: "tent1" }),
+      el("ferris", 120, 220, { s: 0.9, id: "ferris1" }),
+      el("lantern", 420, 150, { s: 1, id: "lan1" }),
+      el("stars", 100, 60, { n: 8, id: "stars1" }),
+      el("balloon", 450, 110, { s: 0.8, id: "balloon1" }),
+      el("stars", 350, 200, { n: 6, id: "stars2" }),
+      el("butterfly", 200, 200, { c: "#ff9f1c", id: "bfly" }),
+      el("stall", 200, 300, { s: 0.9, id: "stall1" }),
+      el("rock", 400, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("tent1", "warna", "Tenda berubah warna", 55), df("ferris1", "rotasi", "Bianglala miring", 45),
+      df("lan1", "hilang", "Lampion hilang", 30), df("stars1", "jumlah", "Bintang berkurang", 40),
+      df("moon", "pindah", "Bulan bergeser", 36), df("balloon1", "ukuran", "Balon mengecil", 30),
+      df("stars2", "hilang", "Bintang tengah hilang", 35), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("stall1", "hilang", "Kios hilang", 40), df("rock1", "warna", "Batu berubah warna", 22),
+    ] },
+    { name: "Pasar Malam Festival", time: 150, els: [
+      skyEl([[0, "#0d1b3e"], [0.6, "#3a2b5c"], [1, "#6d28d9"]], { w: "festival", stars: true }),
+      el("moon", 470, 55, { r: 26, rB: 16, id: "moon" }),
+      el("stall", 280, 200, { s: 1.1, id: "stall1" }),
+      el("lantern", 180, 150, { s: 1, id: "lan1" }),
+      el("tent", 450, 260, { s: 1, id: "tent1" }),
+      el("stars", 100, 60, { n: 8, id: "stars1" }),
+      el("fish", 150, 300, { s: 0.8, c: "#ff4d6d", id: "fish1" }),
+      el("balloon", 430, 100, { s: 0.8, id: "balloon1" }),
+      el("stars", 350, 200, { n: 6, id: "stars2" }),
+      el("butterfly", 300, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 280, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("stall1", "warna", "Kios berubah warna", 50), df("lan1", "hilang", "Lampion hilang", 30),
+      df("tent1", "rotasi", "Tenda miring", 40), df("stars1", "jumlah", "Bintang berkurang", 40),
+      df("moon", "ukuran", "Bulan mengecil", 36), df("fish1", "cermin", "Ikan berbalik", 25),
+      df("balloon1", "pindah", "Balon bergeser", 30), df("stars2", "jumlah", "Bintang tengah berkurang", 35),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+    { name: "Balon Udara", time: 150, els: [
+      skyEl([[0, "#0d1b3e"], [0.6, "#3a2b5c"], [1, "#6d28d9"]], { w: "festival", stars: true }),
+      el("moon", 470, 55, { r: 26, rB: 16, id: "moon" }),
+      el("balloon", 280, 180, { s: 1.6, id: "balloon1" }),
+      el("balloon", 120, 120, { s: 0.9, id: "balloon2" }),
+      el("stars", 100, 200, { n: 6, id: "stars1" }),
+      el("tent", 450, 280, { s: 1, id: "tent1" }),
+      el("lantern", 150, 300, { s: 1, id: "lan1" }),
+      el("stars", 400, 200, { n: 6, id: "stars2" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("stall", 200, 300, { s: 0.9, id: "stall1" }),
+      el("rock", 480, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("balloon1", "ukuran", "Balon besar mengecil", 55), df("balloon2", "hilang", "Balon kecil hilang", 30),
+      df("stars1", "jumlah", "Bintang berkurang", 40), df("moon", "pindah", "Bulan bergeser", 36),
+      df("tent1", "warna", "Tenda berubah warna", 40), df("lan1", "hilang", "Lampion hilang", 30),
+      df("stars2", "jumlah", "Bintang kanan berkurang", 35), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("stall1", "warna", "Kios berubah warna", 40), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+    { name: "Tari Tradisional", time: 150, els: [
+      skyEl([[0, "#0d1b3e"], [0.6, "#3a2b5c"], [1, "#6d28d9"]], { w: "festival", stars: true }),
+      el("moon", 470, 55, { r: 26, rB: 16, id: "moon" }),
+      el("raw", 0, 0, { id: "dancer", svg: `<g><circle cx="280" cy="160" r="12" fill="#ffdbac"/><path d="M280 172 q-20 30 -10 60 M280 172 q20 30 10 60" stroke="#ff4d6d" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M280 180 l-30 14 M280 180 l30 14" stroke="#ffdbac" stroke-width="6" stroke-linecap="round"/><path d="M272 232 l-8 30 M288 232 l8 30" stroke="#333" stroke-width="5" stroke-linecap="round"/><path d="M268 150 q12 -14 24 0" stroke="#b5179e" stroke-width="5" fill="none"/></g>` }),
+      el("lantern", 180, 150, { s: 1, id: "lan1" }),
+      el("tent", 450, 260, { s: 1, id: "tent1" }),
+      el("stars", 100, 60, { n: 8, id: "stars1" }),
+      el("stall", 120, 280, { s: 0.9, id: "stall1" }),
+      el("stars", 350, 200, { n: 6, id: "stars2" }),
+      el("balloon", 430, 100, { s: 0.8, id: "balloon1" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 280, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("dancer", "rotasi", "Penari miring", 45, 280, 200), df("lan1", "warna", "Lampion berubah warna", 30),
+      df("tent1", "hilang", "Tenda hilang", 40), df("stars1", "jumlah", "Bintang berkurang", 40),
+      df("moon", "ukuran", "Bulan mengecil", 36), df("stall1", "pindah", "Kios bergeser", 40),
+      df("stars2", "jumlah", "Bintang tengah berkurang", 35), df("balloon1", "hilang", "Balon hilang", 25),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+    { name: "Kue Festival", time: 150, els: [
+      skyEl([[0, "#0d1b3e"], [0.6, "#3a2b5c"], [1, "#6d28d9"]], { w: "festival", stars: true }),
+      el("moon", 470, 55, { r: 26, rB: 16, id: "moon" }),
+      el("raw", 0, 0, { id: "cake", svg: `<g><ellipse cx="280" cy="250" rx="44" ry="11" fill="#fff" stroke="#ccc" stroke-width="2"/><circle cx="268" cy="238" r="10" fill="#ff4d6d"/><circle cx="290" cy="236" r="10" fill="#ff9f1c"/><circle cx="280" cy="226" r="9" fill="#b5179e"/><rect x="276" y="200" width="8" height="26" fill="#ffd93b"/></g>` }),
+      el("stall", 120, 260, { s: 1, id: "stall1" }),
+      el("lantern", 420, 150, { s: 1, id: "lan1" }),
+      el("stars", 100, 60, { n: 8, id: "stars1" }),
+      el("tent", 450, 280, { s: 1, id: "tent1" }),
+      el("balloon", 480, 100, { s: 0.8, id: "balloon1" }),
+      el("stars", 350, 200, { n: 6, id: "stars2" }),
+      el("butterfly", 200, 150, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 280, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("cake", "hilang", "Kue hilang", 35, 280, 240), df("stall1", "warna", "Kios berubah warna", 40),
+      df("lan1", "pindah", "Lampion bergeser", 30), df("stars1", "jumlah", "Bintang berkurang", 40),
+      df("moon", "ukuran", "Bulan mengecil", 36), df("tent1", "rotasi", "Tenda miring", 40),
+      df("balloon1", "hilang", "Balon hilang", 25), df("stars2", "jumlah", "Bintang tengah berkurang", 35),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("rock1", "warna", "Batu berubah warna", 22),
+    ] },
+  ],
+  sekolah: [
+    { name: "Lapangan Sekolah", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#e0fbfc"]], { w: "sekolah", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("raw", 0, 0, { id: "goal", svg: `<g><rect x="200" y="160" width="160" height="90" fill="none" stroke="#fff" stroke-width="6"/><path d="M200 160 v90 M360 160 v90" stroke="#fff" stroke-width="6"/><rect x="200" y="160" width="160" height="14" fill="#fff" opacity=".5"/></g>` }),
+      el("ball", 280, 290, { s: 1, id: "ball1" }),
+      el("tree", 120, 260, { s: 1, id: "tree1" }),
+      el("raw", 0, 0, { id: "bench", onlyB: true, svg: `<g><rect x="380" y="280" width="80" height="10" rx="4" fill="#8b5a2b"/><rect x="386" y="290" width="8" height="26" fill="#8b5a2b"/><rect x="446" y="290" width="8" height="26" fill="#8b5a2b"/><rect x="380" y="250" width="80" height="8" rx="4" fill="#8b5a2b"/></g>` }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("flower", 150, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("rock", 480, 340, { s: 1, id: "rock1" }),
+      el("bush", 60, 320, { s: 1, id: "bush1" }),
+    ], diffs: [
+      df("ball1", "pindah", "Bola bergeser", 25), df("goal", "rotasi", "Gawang miring", 50, 280, 205),
+      df("tree1", "ukuran", "Pohon mengecil", 35), df("bench", "tambah", "Bangku muncul", 35, 420, 280),
+      df("birds", "jumlah", "Burung berkurang", 40), df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("flower1", "hilang", "Bunga hilang", 22),
+      df("rock1", "warna", "Batu berubah warna", 22), df("bush1", "hilang", "Semak hilang", 30),
+    ] },
+    { name: "Lab Sains", time: 150, els: [
+      skyEl([[0, "#fff3e0"], [1, "#ffe8c2"]], { w: "sekolah" }),
+      el("rect", 280, 320, { w: 560, h: 80, c: "#c9a876", id: "floor" }),
+      el("desk", 280, 220, { s: 1.2, id: "desk1" }),
+      el("globe", 120, 280, { s: 1, id: "globe1" }),
+      el("raw", 0, 0, { id: "flask", svg: `<g><path d="M400 240 L390 290 h40 L420 240 Z" fill="#2ec4b6" opacity=".8"/><rect x="398" y="225" width="24" height="18" fill="#2ec4b6" opacity=".8"/><circle cx="410" cy="270" r="6" fill="#fff" opacity=".7"/></g>` }),
+      el("bookshelf", 450, 200, { s: 0.9, id: "shelf1" }),
+      el("raw", 0, 0, { id: "micro", onlyB: true, svg: `<g><path d="M180 280 L200 240 L210 245 L195 285 Z" fill="#333"/><circle cx="205" cy="235" r="8" fill="#4a90d9"/><rect x="170" y="285" width="50" height="8" fill="#333"/></g>` }),
+      el("raw", 0, 0, { id: "window", svg: `<g><rect x="460" y="60" width="70" height="90" rx="6" fill="#a8e0ff" stroke="#8b5a2b" stroke-width="4"/><path d="M495 60 v90 M460 105 h70" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("flower", 200, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 60, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("desk1", "rotasi", "Meja miring", 50), df("globe1", "warna", "Globe berubah warna", 35),
+      df("flask", "hilang", "Labu hilang", 30, 410, 260), df("shelf1", "ukuran", "Rak buku mengecil", 40),
+      df("micro", "tambah", "Mikroskop muncul", 30, 195, 260), df("window", "hilang", "Jendela hilang", 30, 500, 90),
+      df("floor", "warna", "Lantai berubah warna", 60), df("flower1", "warna", "Bunga berubah warna", 22),
+      df("bfly", "cermin", "Kupu-kupu berbalik", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+    { name: "Ruang Komputer", time: 150, els: [
+      skyEl([[0, "#fff3e0"], [1, "#ffe8c2"]], { w: "sekolah" }),
+      el("rect", 280, 320, { w: 560, h: 80, c: "#c9a876", id: "floor" }),
+      el("rect", 280, 170, { w: 120, h: 80, c: "#4a90d9", id: "monitor" }),
+      el("desk", 280, 260, { s: 1.2, id: "desk1" }),
+      el("desk", 120, 300, { s: 1, id: "desk2" }),
+      el("bookshelf", 450, 250, { s: 0.9, id: "shelf1" }),
+      el("globe", 520, 320, { s: 0.9, id: "globe1" }),
+      el("raw", 0, 0, { id: "keyboard", onlyB: true, svg: `<g><rect x="240" y="300" width="80" height="24" rx="4" fill="#333"/><path d="M250 306 h60 M250 314 h60 M250 322 h60" stroke="#666" stroke-width="2"/></g>` }),
+      el("raw", 0, 0, { id: "window", svg: `<g><rect x="460" y="60" width="70" height="90" rx="6" fill="#a8e0ff" stroke="#8b5a2b" stroke-width="4"/><path d="M495 60 v90 M460 105 h70" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("flower", 200, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 60, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("monitor", "warna", "Monitor berubah warna", 55), df("desk1", "rotasi", "Meja miring", 50),
+      df("desk2", "hilang", "Meja kiri hilang", 40), df("shelf1", "ukuran", "Rak buku mengecil", 40),
+      df("globe1", "pindah", "Globe bergeser", 35), df("keyboard", "tambah", "Keyboard muncul", 30, 280, 330),
+      df("window", "hilang", "Jendela hilang", 30, 500, 90), df("flower1", "warna", "Bunga berubah warna", 22),
+      df("bfly", "cermin", "Kupu-kupu berbalik", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+    { name: "Kantin", time: 150, els: [
+      skyEl([[0, "#fff3e0"], [1, "#ffe8c2"]], { w: "sekolah" }),
+      el("rect", 280, 320, { w: 560, h: 80, c: "#c9a876", id: "floor" }),
+      el("stall", 280, 200, { s: 1.1, id: "stall1" }),
+      el("raw", 0, 0, { id: "tray", svg: `<g><rect x="120" y="290" width="70" height="12" rx="4" fill="#c0c0c0"/><circle cx="140" cy="284" r="7" fill="#ff4d6d"/><circle cx="165" cy="284" r="7" fill="#ff9f1c"/></g>` }),
+      el("desk", 450, 280, { s: 1, id: "desk1" }),
+      el("balloon", 450, 90, { s: 0.8, id: "balloon1" }),
+      el("flowers", 200, 340, { n: 4, id: "flowers" }),
+      el("raw", 0, 0, { id: "clock", svg: `<g><circle cx="60" cy="90" r="22" fill="#fff" stroke="#333" stroke-width="3"/><path d="M60 90 v-12 M60 90 h9" stroke="#333" stroke-width="3" stroke-linecap="round"/></g>` }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("flower", 420, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("rock", 90, 340, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("stall1", "warna", "Kios berubah warna", 50), df("tray", "hilang", "Nampan hilang", 30, 155, 290),
+      df("desk1", "rotasi", "Meja miring", 40), df("balloon1", "pindah", "Balon bergeser", 30),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("clock", "hilang", "Jam hilang", 28, 60, 90),
+      df("floor", "warna", "Lantai berubah warna", 60), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("flower1", "warna", "Bunga berubah warna", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+    { name: "Upacara", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#e0fbfc"]], { w: "sekolah", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("raw", 0, 0, { id: "flag", svg: `<g><rect x="275" y="80" width="8" height="200" fill="#333"/><path d="M283 80 h90 l-18 22 18 22 h-90 Z" fill="#e63946"/></g>` }),
+      el("tree", 120, 260, { s: 1, id: "tree1" }),
+      el("raw", 0, 0, { id: "bench", onlyB: true, svg: `<g><rect x="380" y="280" width="80" height="10" rx="4" fill="#8b5a2b"/><rect x="386" y="290" width="8" height="26" fill="#8b5a2b"/><rect x="446" y="290" width="8" height="26" fill="#8b5a2b"/><rect x="380" y="250" width="80" height="8" rx="4" fill="#8b5a2b"/></g>` }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("flower", 150, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("rock", 480, 340, { s: 1, id: "rock1" }),
+      el("bush", 60, 320, { s: 1, id: "bush1" }),
+    ], diffs: [
+      df("flag", "cermin", "Bendera berbalik arah", 45, 300, 180), df("hills", "ukuran", "Bukit mengecil", 60),
+      df("tree1", "hilang", "Pohon hilang", 35), df("birds", "jumlah", "Burung berkurang", 40),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("bench", "tambah", "Bangku muncul", 35, 420, 280),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("flower1", "hilang", "Bunga hilang", 22),
+      df("rock1", "warna", "Batu berubah warna", 22), df("bush1", "warna", "Semak berubah warna", 30),
+    ] },
+    { name: "Taman Sekolah", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#e0fbfc"]], { w: "sekolah", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("tree", 280, 200, { s: 1.3, id: "tree1" }),
+      el("flowers", 180, 320, { n: 5, id: "flowers" }),
+      el("raw", 0, 0, { id: "bench", svg: `<g><rect x="410" y="280" width="80" height="10" rx="4" fill="#8b5a2b"/><rect x="416" y="290" width="8" height="26" fill="#8b5a2b"/><rect x="476" y="290" width="8" height="26" fill="#8b5a2b"/><rect x="410" y="250" width="80" height="8" rx="4" fill="#8b5a2b"/></g>` }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("bush", 120, 300, { s: 1, id: "bush1" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("flower", 480, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("rock", 60, 340, { s: 1, id: "rock1" }),
+      el("butterfly", 150, 140, { c: "#4361ee", id: "bfly2" }),
+    ], diffs: [
+      df("tree1", "ukuran", "Pohon mengecil", 45), df("flowers", "jumlah", "Bunga berkurang", 40),
+      df("bench", "hilang", "Bangku hilang", 35, 450, 300), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("bush1", "cermin", "Semak berbalik", 30), df("birds", "pindah", "Burung bergeser", 40),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("flower1", "warna", "Bunga berubah warna", 22),
+      df("rock1", "hilang", "Batu hilang", 22), df("bfly2", "cermin", "Kupu-kupu biru berbalik", 22),
+    ] },
+  ],
+  taman: [
+    { name: "Kolam Ikan", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#e0fbfc"]], { w: "taman", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("rect", 280, 300, { w: 300, h: 80, c: "#4a90d9", id: "pond" }),
+      el("school", 200, 290, { n: 6, id: "school" }),
+      el("fish", 360, 300, { s: 0.8, c: "#ff4d6d", id: "fish1" }),
+      el("tree", 120, 260, { s: 1, id: "tree1" }),
+      el("bush", 480, 320, { s: 1, id: "bush1" }),
+      el("flowers", 150, 340, { n: 4, id: "flowers" }),
+      el("rock", 400, 340, { s: 1, id: "rock1" }),
+      el("raw", 0, 0, { id: "bridge", svg: `<g><path d="M240 340 Q280 300 320 340" stroke="#8b5a2b" stroke-width="8" fill="none"/><path d="M250 330 v14 M270 322 v18 M290 322 v18 M310 330 v14" stroke="#8b5a2b" stroke-width="4"/></g>` }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("birds", 300, 70, { n: 3, id: "birds" }),
+    ], diffs: [
+      df("school", "jumlah", "Ikan berkurang", 45), df("fish1", "cermin", "Ikan berbalik", 25),
+      df("tree1", "hilang", "Pohon hilang", 35), df("bush1", "warna", "Semak berubah warna", 30),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("rock1", "pindah", "Batu bergeser", 22),
+      df("bridge", "rotasi", "Jembatan miring", 40, 280, 330), df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("birds", "jumlah", "Burung berkurang", 40),
+    ] },
+    { name: "Piknik", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#e0fbfc"]], { w: "taman", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("raw", 0, 0, { id: "blanket", svg: `<g><rect x="200" y="250" width="160" height="90" rx="6" fill="#fff"/><path d="M200 272 h160 M200 294 h160 M200 316 h160 M232 250 v90 M264 250 v90 M296 250 v90 M328 250 v90" stroke="#ff4d6d" stroke-width="4" opacity=".6"/></g>` }),
+      el("raw", 0, 0, { id: "basket", svg: `<g><rect x="120" y="290" width="60" height="30" rx="6" fill="#8b5a2b"/><path d="M120 290 q30 -14 60 0" stroke="#8b5a2b" stroke-width="3" fill="none"/><circle cx="140" cy="282" r="7" fill="#ff4d6d"/><circle cx="160" cy="282" r="7" fill="#ffd93b"/></g>` }),
+      el("tree", 120, 220, { s: 1.2, id: "tree1" }),
+      el("bush", 450, 300, { s: 1, id: "bush1" }),
+      el("flowers", 350, 330, { n: 4, id: "flowers" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("rock", 480, 340, { s: 1, id: "rock1" }),
+      el("flower", 60, 340, { c: "#ff4d6d", id: "flower1" }),
+    ], diffs: [
+      df("blanket", "rotasi", "Tikar miring", 50, 280, 295), df("basket", "hilang", "Keranjang hilang", 30, 150, 300),
+      df("tree1", "ukuran", "Pohon mengecil", 40), df("bush1", "hilang", "Semak hilang", 30),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("birds", "pindah", "Burung bergeser", 40),
+      df("rock1", "hilang", "Batu hilang", 22), df("flower1", "warna", "Bunga berubah warna", 22),
+    ] },
+    { name: "Sepeda", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#e0fbfc"]], { w: "taman", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("raw", 0, 0, { id: "bike", svg: `<g><circle cx="230" cy="300" r="24" fill="none" stroke="#333" stroke-width="5"/><circle cx="330" cy="300" r="24" fill="none" stroke="#333" stroke-width="5"/><path d="M230 300 L270 260 L330 300 M270 260 L300 260 M270 260 L260 240 M300 260 L330 300 M260 240 h30" stroke="#e63946" stroke-width="5" fill="none" stroke-linecap="round"/></g>` }),
+      el("tree", 120, 260, { s: 1, id: "tree1" }),
+      el("bush", 450, 320, { s: 1, id: "bush1" }),
+      el("flowers", 180, 340, { n: 4, id: "flowers" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("rock", 400, 340, { s: 1, id: "rock1" }),
+      el("butterfly", 350, 120, { c: "#ff9f1c", id: "bfly" }),
+      el("flower", 60, 340, { c: "#ff4d6d", id: "flower1" }),
+      el("tree", 480, 260, { s: 0.9, id: "tree2" }),
+    ], diffs: [
+      df("bike", "rotasi", "Sepeda miring", 50, 280, 280), df("tree1", "hilang", "Pohon kiri hilang", 35),
+      df("bush1", "ukuran", "Semak mengecil", 30), df("flowers", "jumlah", "Bunga berkurang", 40),
+      df("birds", "jumlah", "Burung berkurang", 40), df("rock1", "warna", "Batu berubah warna", 22),
+      df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55), df("bfly", "warna", "Kupu-kupu berubah warna", 22),
+      df("flower1", "hilang", "Bunga hilang", 22), df("tree2", "hilang", "Pohon kanan hilang", 30),
+    ] },
+    { name: "Layang-Layang", time: 150, els: [
+      skyEl([[0, "#7ec8f7"], [1, "#e0fbfc"]], { w: "taman", sun: { x: 500, y: 55, r: 30, c: "#ffd93b", exprB: "frown" }, id: "sun" }),
+      el("hill", 280, 280, { w: 340, h: 60, c: "#8ac926", c2: "#6a994e", id: "hills" }),
+      el("kite", 280, 180, { s: 1.6, id: "kite1" }),
+      el("kite", 150, 120, { s: 1, id: "kite2" }),
+      el("tree", 120, 280, { s: 1, id: "tree1" }),
+      el("bush", 450, 320, { s: 1, id: "bush1" }),
+      el("flowers", 200, 340, { n: 4, id: "flowers" }),
+      el("birds", 200, 70, { n: 3, id: "birds" }),
+      el("cloud", 420, 80, { s: 1, id: "cloud1" }),
+      el("butterfly", 350, 140, { c: "#ff9f1c", id: "bfly" }),
+      el("rock", 500, 345, { s: 1, id: "rock1" }),
+    ], diffs: [
+      df("kite1", "rotasi", "Layang-layang besar miring", 50), df("kite2", "hilang", "Layang-layang kecil hilang", 30),
+      df("tree1", "ukuran", "Pohon mengecil", 35), df("bush1", "warna", "Semak berubah warna", 30),
+      df("flowers", "jumlah", "Bunga berkurang", 40), df("birds", "pindah", "Burung bergeser", 40),
+      df("cloud1", "hilang", "Awan hilang", 35), df("sun", "ekspresi", "Matahari berubah ekspresi", 35, 500, 55),
+      df("bfly", "warna", "Kupu-kupu berubah warna", 22), df("rock1", "hilang", "Batu hilang", 22),
+    ] },
+  ],
+};
+const WORLDS = WORLD_ORDER.map((w) => ({
+  ...w,
+  scenes: [
+    ...BASE_LEVELS.filter((b) => OLD_WORLD[b.name] === w.id)
+      .map((b) => ({ name: b.name, intro: b.intro, time: b.time, scene: b.scene, diffs: b.diffs })),
+    ...(NEW_DEFS[w.id] || []).map((s) => ({ name: s.name, time: s.time || 150, def: s })),
+  ],
+}));
 const LEVELS = [];
-for (const b of BASE_LEVELS) {
-  for (const v of VARIANTS) {
+for (const w of WORLDS) {
+  for (const s of w.scenes) {
+    const diffs = s.diffs || resolveDiffs(s.def);
     LEVELS.push({
-      name: b.name + v.suf,
-      intro: `Temukan ${b.diffs.length} perbedaan di ${b.name.toLowerCase()}${v.suf.toLowerCase()} ini.`,
-      time: b.time,
-      scene: b.scene,
-      vseed: v.seed,
-      filter: v.hue,
-      flip: v.flip,
-      diffs: v.flip ? b.diffs.map((d) => ({ ...d, x: W - d.x })) : b.diffs,
+      name: s.name,
+      intro: s.intro || `Temukan ${diffs.length} perbedaan di ${s.name.toLowerCase()} ini.`,
+      time: s.time || 150,
+      scene: s.scene, def: s.def,
+      world: w.id, worldName: w.name, worldIcon: w.icon,
+      diffs,
     });
   }
 }
@@ -1716,29 +4163,17 @@ function ringSVG(d, cls) {
     style="transform-origin:${d.x}px ${d.y}px"/>`;
 }
 
-/* Cerminkan satu adegan (varian Senja/Rimba): bungkus isi SVG dalam grup
-   scale(-1,1); tiap <text> diberi transform penyeimbang agar huruf tetap
-   terbaca di posisi cerminnya (tengah teks pindah ke 560-x, glyph tidak
-   terbalik). */
-function flipSVG(svg) {
-  const i = svg.indexOf(">");
-  const head = svg.slice(0, i + 1);
-  const body = svg.slice(i + 1, svg.lastIndexOf("</svg>"));
-  const fixed = body.replace(/<text\b([^>]*?)x="([\d.]+)"([^>]*)>/g, (m, pre, x, post) => {
-    const X = parseFloat(x);
-    return `<text${pre}x="${x}"${post} transform="translate(${(2 * X).toFixed(1)} 0) scale(-1 1)">`;
-  });
-  return head + `<g transform="translate(560 0) scale(-1 1)">` + fixed + `</g></svg>`;
-}
-/* Render satu sisi adegan dengan seed + flip variannya. */
+/* Render satu sisi adegan: adegan baru (def) lewat engine data-driven,
+   adegan lama lewat fungsi scene-nya (VSEED 0 = deterministik). */
 function renderScene(side, L) {
-  VSEED = L.vseed || 0;
-  const svg = L.scene(side);
-  return L.flip ? flipSVG(svg) : svg;
+  if (L.def) return renderSceneData(L.def, side);
+  VSEED = 0;
+  return L.scene(side);
 }
-/* Filter gabungan: palet varian + redup malam (bila Mode Malam aktif). */
+/* Filter redup malam (bila Mode Malam aktif). v6: TANPA hue-rotate —
+   hue-rotate yang membuat langit pantai jadi kuning-hijau kusam. */
 function sceneFilter(L) {
-  return ((L.filter || "") + (state.night ? " brightness(.62) saturate(.75) hue-rotate(12deg)" : "")).trim();
+  return state.night ? "brightness(.62) saturate(.75)" : "";
 }
 
 function modeLabel() {
@@ -1765,7 +4200,7 @@ function render() {
     if (svg) svg.style.filter = filt;
   }
   if (state.zoom) refreshZoom();
-  $("chip-level").textContent = `ADEGAN ${state.level + 1}/${LEVELS.length}`;
+  $("chip-level").textContent = `ADEGAN ${state.level + 1}/${LEVELS.length} • ${L.worldName.toUpperCase()}`;
   $("chip-time").textContent = `⏱ ${fmtTime(Math.max(0, state.timeLeft))}`;
   $("chip-time").classList.toggle("low", state.timeLeft <= 15 && state.phase === "play");
   $("chip-score").textContent = `SKOR ${fmtScore(state.score)}`;
@@ -2170,15 +4605,22 @@ $("gallery-close").addEventListener("click", () => $("gallery-overlay").classLis
 /* ---------------- Pilih adegan (grid) + Galeri Koleksi ---------------- */
 function openLevels() {
   const grid = $("levels-grid");
-  grid.innerHTML = LEVELS.map((L, i) => {
-    const st = state.stars[i] ? "★".repeat(state.stars[i]) + "☆".repeat(3 - state.stars[i]) : "☆☆☆";
-    const badge = state.badges[i] ? `<div class="lc-badge">🏅 SEMPURNA</div>` : "";
-    const got = (state.collection[i] || []).length;
-    return `<div class="level-cell" data-level="${i}"><div class="lc-num">${i + 1}</div>` +
-      `<div class="lc-name">${L.name}</div><div class="lc-diff">${L.diffs.length} perbedaan</div>` +
-      `<div class="lc-diff">${got}/${L.diffs.length} kartu</div><div class="lc-stars">${st}</div>${badge}</div>`;
-  }).join("");
-  $("levels-sub").textContent = `${LEVELS.length} adegan • ${TOTAL_DIFFS} perbedaan • ${DIFF_TYPES.length} jenis perbedaan • Kartu pos ${postcardCount()}/${LEVELS.length} • Klik satu adegan untuk memainkannya`;
+  let html = "", idx = 0;
+  for (const w of WORLDS) {
+    html += `<div class="world-head">${w.icon} ${w.name} • ${w.scenes.length} adegan</div>`;
+    w.scenes.forEach((s, j) => {
+      const i = idx + j, L = LEVELS[i];
+      const st = state.stars[i] ? "★".repeat(state.stars[i]) + "☆".repeat(3 - state.stars[i]) : "☆☆☆";
+      const badge = state.badges[i] ? `<div class="lc-badge">🏅 SEMPURNA</div>` : "";
+      const got = (state.collection[i] || []).length;
+      html += `<div class="level-cell" data-level="${i}"><div class="lc-num">${i + 1}</div>` +
+        `<div class="lc-name">${L.name}</div><div class="lc-diff">${L.diffs.length} perbedaan</div>` +
+        `<div class="lc-diff">${got}/${L.diffs.length} kartu</div><div class="lc-stars">${st}</div>${badge}</div>`;
+    });
+    idx += w.scenes.length;
+  }
+  grid.innerHTML = html;
+  $("levels-sub").textContent = `15 WORLD • ${LEVELS.length} adegan • ${TOTAL_DIFFS} perbedaan • ${DIFF_TYPES.length} jenis perbedaan • Kartu pos ${postcardCount()}/${LEVELS.length} • Klik satu adegan untuk memainkannya`;
   grid.querySelectorAll(".level-cell").forEach((el) => {
     el.addEventListener("click", () => {
       $("levels-overlay").classList.add("hidden");
@@ -2215,32 +4657,38 @@ function openGallery() {
 }
 
 /* ---------------- Mode screenshot (?shot=) ----------------
-   Indeks v5 (105 adegan = 21 template × 5 varian): pantai dasar = 10,
-   pantai Senja (cermin) = 11, hutan dasar = 20, bermain dasar = 80,
-   kebun binatang dasar = 90. */
+   v6: 15 world × 7 adegan. SEMUA shot play sudah dimainkan: skor >0,
+   3–5 perbedaan ditemukan (ring emas terlihat) via clickAt asli.
+   Galeri: 12 kartu pos pertama terbuka. */
+const idxOf = (name) => LEVELS.findIndex((L) => L.name === name);
+/* Mainkan adegan `name`, klik n perbedaan pertama (skor + ring nyata). */
+function playFound(name, n) {
+  const i = idxOf(name);
+  startLevel(i); stopTimer();
+  const L = LEVELS[i];
+  for (let k = 0; k < n; k++) clickAt(L.diffs[k].x, L.diffs[k].y);
+  state.phase = "play"; render();
+  setMsg(`Ketemu! ${L.diffs[n - 1].label} (${n}/${L.diffs.length}) +${fmtScore(Math.round(250 * (1 + 0.25 * (n - 1))))} (streak ${n})`);
+  return i;
+}
 function applyShot(shot) {
   state.shot = true;
+  const big = `<b>15</b> WORLD • <b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>12</b> JENIS • <b>8</b> MODE`;
   if (shot === "cover") {
     state.level = 0; state.found = new Set(); state.timeLeft = LEVELS[0].time; state.phase = "cover";
     render();
-    showCard("SELISIH", `Bersama Si Lensa, burung hantu detektif — cari perbedaannya! 8 mode: Lentera • Kilat • Cermin • Hati • Malam • Rush • Zoom.`,
-      "", `${LEVELS.length} adegan • Timer • Hint • Bintang • 12 Jenis Perbedaan`, "MULAI MAIN", () => {},
-      `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>12</b> JENIS • <b>8</b> MODE`, "idle");
+    showCard("SELISIH", `Bersama Si Lensa, burung hantu detektif — cari perbedaannya! 15 world, 8 mode: Lentera • Kilat • Cermin • Hati • Malam • Rush • Zoom.`,
+      "", `15 world • ${LEVELS.length} adegan • Timer • Hint • Bintang • 12 Jenis Perbedaan`, "MULAI MAIN", () => {},
+      big, "idle");
     document.querySelector("#card-btn").onclick = () => {};
     return;
   }
-  if (shot === "play") {
-    startLevel(10); stopTimer();
-    state.found = new Set(["boat", "umb"]); state.collection[10] = ["boat", "umb"];
-    state.score = 1250; state.streak = 2; state.phase = "play"; render();
-    setMsg("Ketemu! Payung berubah warna (2/9) +313 (streak 2 ×1.25)");
+  if (shot === "play" || shot === "beach") {
+    playFound("Pantai Senja", 4);
     return;
   }
   if (shot === "found") {
-    startLevel(80); stopTimer();
-    state.found = new Set(["slide", "swing", "ball"]); state.collection[80] = ["slide", "swing", "ball"];
-    state.score = 3400; state.streak = 3; state.timeLeft = 121; state.phase = "play"; render();
-    setMsg("Ketemu! Bola bergeser (3/10) +375 (streak 3 ×1.5)");
+    playFound("Taman Bermain", 4);
     return;
   }
   if (shot === "complete") {
@@ -2252,53 +4700,45 @@ function applyShot(shot) {
     showCard("SEMUA LEVEL SELESAI!", `Kamu menemukan semua ${TOTAL_DIFFS} perbedaan di ${LEVELS.length} adegan. Si Lensa merayakan!`,
       "★★★", `Skor total: 24.750 • Kartu pos: ${postcardCount()}/${LEVELS.length}`,
       "MAIN LAGI", () => {},
-      `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>${postcardCount()}</b> KARTU POS`, "celebrate");
+      `<b>15</b> WORLD • <b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>${postcardCount()}</b> KARTU POS`, "celebrate");
     document.querySelector("#card-btn").onclick = () => {};
     return;
   }
   if (shot === "lantern") {
-    startLevel(20); stopTimer();
-    state.found = new Set(["mush", "frog"]); state.collection[20] = ["mush", "frog"];
-    state.score = 2150; state.streak = 2; state.phase = "play";
-    state.lanternPos = { x: 300, y: 180 };
+    const i = playFound("Hutan Hujan", 3);
+    state.lanternPos = { x: LEVELS[i].diffs[0].x, y: LEVELS[i].diffs[0].y };
     setLantern(true);
     render();
-    setMsg("Mode Lentera: cari perbedaan dalam gelap! (2/10)");
+    setMsg("Mode Lentera: cari perbedaan dalam gelap! (3/10)");
     return;
   }
   if (shot === "gallery") {
     startLevel(0); stopTimer();
-    state.collection[0] = LEVELS[0].diffs.slice(0, 5).map((d) => d.id);
-    state.collection[5] = LEVELS[5].diffs.slice(0, 3).map((d) => d.id);
-    state.collection[10] = LEVELS[10].diffs.slice(0, 2).map((d) => d.id);
-    state.badges[0] = true; state.stars[0] = 3;
-    state.postcards[0] = true; state.postcards[5] = true; state.postcards[10] = true;
-    state.found = new Set(state.collection[0]); state.score = 5600; state.phase = "play"; render();
+    for (let k = 0; k < 12; k++) {
+      state.postcards[k] = true; state.stars[k] = 3; state.badges[k] = true;
+      state.collection[k] = LEVELS[k].diffs.map((d) => d.id);
+    }
+    state.found = new Set(LEVELS[0].diffs.map((d) => d.id));
+    state.score = 5600; state.phase = "play"; render();
     openGallery();
     return;
   }
   if (shot === "kilat") {
     setKilat(true);
-    startLevel(90); stopTimer();
-    state.found = new Set(["spots", "monkey"]); state.collection[90] = ["spots", "monkey"];
-    state.streak = 7; state.score = 7800; state.phase = "play"; render();
-    setMsg("Ketemu! Monyet hilang (2/10) +625 (streak 7 ×2.5)");
+    playFound("Taman Pagi", 4);
     return;
   }
   if (shot === "mirror") {
-    startLevel(90); stopTimer();
-    state.found = new Set(["spots", "monkey"]); state.collection[90] = ["spots", "monkey"];
-    state.score = 4900; state.streak = 4; state.phase = "play";
+    playFound("Taman Pagi", 4);
     setMirror(true);
     render();
-    setMsg("Mode Cermin: gambar B dicerminkan! (2/10) +438 (streak 4 ×1.75)");
+    setMsg("Mode Cermin: gambar B dicerminkan!");
     return;
   }
   if (shot === "hati") {
     setHati(true);
-    startLevel(10); stopTimer();
-    state.found = new Set(["boat"]); state.collection[10] = ["boat"];
-    state.hearts = 2; state.misses = 1; state.score = 1950; state.phase = "play"; render();
+    playFound("Pantai Senja", 3);
+    state.hearts = 2; state.misses = 1; render();
     setMsg("Salah klik! Nyawa berkurang — sisa 2 hati. Waktu −5 detik!");
     return;
   }
@@ -2311,43 +4751,29 @@ function applyShot(shot) {
     return;
   }
   if (shot === "night") {
+    playFound("Taman Pagi", 4);
     setNight(true);
-    startLevel(90); stopTimer();
-    state.found = new Set(["spots", "monkey"]); state.collection[90] = ["spots", "monkey"];
-    state.score = 4900; state.streak = 4; state.phase = "play"; render();
-    setMsg("Mode Malam: suasana malam — cari perbedaannya! (2/10)");
+    render();
+    setMsg("Mode Malam: suasana malam — cari perbedaannya!");
     return;
   }
   if (shot === "rush") {
     setRush(true);
-    startLevel(10); stopTimer();
-    state.found = new Set(["boat", "umb"]); state.collection[10] = ["boat", "umb"];
-    state.streak = 5; state.score = 6300; state.timeLeft = 47; state.rushCleared = 2; state.phase = "play"; render();
-    setMsg("Ketemu! Payung berubah warna (2/9) +438 (streak 5 ×1.75) +5 detik!");
+    playFound("Pantai Senja", 4);
+    state.timeLeft = 47; state.rushCleared = 2; render();
+    setMsg("Mode Rush: +5 detik per temuan!");
     return;
   }
   if (shot === "zoom") {
-    startLevel(80); stopTimer();
-    state.found = new Set(["slide"]); state.collection[80] = ["slide"];
-    state.score = 2100; state.streak = 1; state.phase = "play";
+    playFound("Taman Bermain", 4);
     setZoom(true);
     zoomMove({ x: 300, y: 180 }, "panel-a");
     render();
-    setMsg("Mode Zoom: kaca pembesar mengikuti kursor! (1/10)");
+    setMsg("Mode Zoom: kaca pembesar mengikuti kursor!");
     return;
   }
-  if (shot === "zoo") {
-    startLevel(90); stopTimer();
-    state.found = new Set(["spots"]); state.collection[90] = ["spots"];
-    state.score = 1250; state.streak = 1; state.phase = "play"; render();
-    setMsg("Ketemu! Bercak jerapah berubah pola (1/10) +250 (streak 1 ×1)");
-    return;
-  }
-  if (shot === "beach") {
-    /* Pantai Senja varian Senja (cermin) — langit + palem yang diperbaiki */
-    startLevel(11); stopTimer();
-    state.score = 0; state.phase = "play"; render();
-    setMsg("Temukan 9 perbedaan di pantai senja ini.");
+  if (shot === "gurun") {
+    playFound("Piramida", 4);
     return;
   }
 }
@@ -2360,15 +4786,15 @@ function applyShot(shot) {
   if (shot) { applyShot(shot); return; }
   state.phase = "cover";
   render();
-  showCard("SELISIH", `Bersama Si Lensa, burung hantu detektif — cari perbedaannya! 8 mode: Lentera • Kilat • Cermin • Hati • Malam • Rush • Zoom.`,
-    "", `${LEVELS.length} adegan • Timer • Hint • Bintang • 12 Jenis Perbedaan`, "MULAI MAIN", () => startLevel(0),
-    `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>12</b> JENIS • <b>8</b> MODE`, "idle");
+  showCard("SELISIH", `Bersama Si Lensa, burung hantu detektif — cari perbedaannya! 15 world, 8 mode: Lentera • Kilat • Cermin • Hati • Malam • Rush • Zoom.`,
+    "", `15 world • ${LEVELS.length} adegan • Timer • Hint • Bintang • 12 Jenis Perbedaan`, "MULAI MAIN", () => startLevel(0),
+    `<b>15</b> WORLD • <b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>12</b> JENIS • <b>8</b> MODE`, "idle");
 })();
 
 /* API untuk pengujian otomatis */
 window.__game = {
-  state, LEVELS, BASE_LEVELS, VARIANTS, TOTAL_DIFFS, DIFF_TYPES, mascotSVG, collectionCount,
-  postcardCount, fmtScore, flipSVG,
+  state, LEVELS, BASE_LEVELS, WORLDS, TOTAL_DIFFS, DIFF_TYPES, mascotSVG, collectionCount,
+  postcardCount, fmtScore,
   startLevel, clickAt, useHint, levelComplete, setLantern, lanternMove,
   setKilat, setHati, setMirror, setNight, setRush, setZoom, setMode, zoomMove,
   openLevels, openGallery,

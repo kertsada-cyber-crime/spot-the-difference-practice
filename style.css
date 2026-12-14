@@ -220,6 +220,11 @@ body {
 .level-cell .lc-diff { font-size: 13px; font-weight: 900; color: #2b3a67; }
 .level-cell .lc-stars { font-size: 13px; color: #ffb703; letter-spacing: 1px; }
 .level-cell .lc-badge { font-size: 12px; font-weight: 900; color: #2e9e44; }
+.world-head {
+  grid-column: 1 / -1; font-size: 18px; font-weight: 900; color: #fff;
+  background: linear-gradient(90deg, #c1440e, #e07a1f); border-radius: 10px;
+  padding: 6px 12px; margin-top: 6px; text-align: left; letter-spacing: .5px;
+}
 #levels-foot, #gallery-foot { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
 #levels-foot button, #gallery-foot button {
   font-size: 17px; font-weight: 900; background: #2ec4b6; color: #fff;
