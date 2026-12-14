@@ -90,20 +90,52 @@ await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 480, deviceScaleFactor: 1, mobile: false });
 const BASE = `http://127.0.0.1:${PORT}/index.html`;
 
-console.log("== 1. Muat + overlay cover ==");
+console.log("== 0. Validasi data level (murni data) ==");
 await nav(BASE);
+const data = await evalJs(`(() => {
+  const L = window.__game.LEVELS;
+  const types = new Set();
+  let total = 0, bad = [];
+  for (const lv of L) {
+    total += lv.diffs.length;
+    if (lv.diffs.length < 8 || lv.diffs.length > 12) bad.push(lv.name + ": jumlah " + lv.diffs.length);
+    const ids = new Set();
+    for (const d of lv.diffs) {
+      types.add(d.type);
+      if (ids.has(d.id)) bad.push(lv.name + ": id ganda " + d.id);
+      ids.add(d.id);
+      if (d.x < 0 || d.x > 560 || d.y < 0 || d.y > 360) bad.push(lv.name + ": di luar batas " + d.id);
+      if (d.r < 15 || d.r > 70) bad.push(lv.name + ": radius aneh " + d.id);
+    }
+    // pusat perbedaan tidak boleh saling menutupi (klik harus mengenai yang benar)
+    for (let i = 0; i < lv.diffs.length; i++) for (let j = i + 1; j < lv.diffs.length; j++) {
+      const a = lv.diffs[i], b = lv.diffs[j];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (dist < a.r + 8 || dist < b.r + 8) bad.push(lv.name + ": tumpang tindih " + a.id + "/" + b.id);
+    }
+  }
+  return { n: L.length, total, types: [...types], bad };
+})()`);
+check("16 level", data.n === 16, "dapat " + data.n);
+check("total perbedaan >= 140", data.total >= 140, "total " + data.total);
+check("5 jenis perbedaan ada", data.types.length === 5, data.types.join(","));
+check("tidak ada data cacat", data.bad.length === 0, data.bad.slice(0, 5).join(" | "));
+
+console.log("== 1. Muat + overlay cover ==");
 check("judul overlay SELISIH", (await evalJs(`document.getElementById('card-title').textContent`)) === "SELISIH");
 check("overlay terlihat", await evalJs(`!document.getElementById('overlay').classList.contains('hidden')`));
 check("dua panel SVG ter-render", await evalJs(`document.querySelectorAll('#panel-a svg, #panel-b svg').length === 2`));
+check("tombol lentera ada", await evalJs(`!!document.getElementById('btn-lantern')`));
+check("tombol lentera terlihat (lebar > 0)", await evalJs(`document.getElementById('btn-lantern').getBoundingClientRect().width > 50 && document.getElementById('btn-lantern').getBoundingClientRect().right <= 1280`));
 
 console.log("== 2. Mulai level 1 ==");
 await evalJs(`document.getElementById('card-btn').click()`);
 check("fase play", await evalJs(`window.__game.state.phase === 'play'`));
-check("timer 90 detik", await evalJs(`window.__game.state.timeLeft === 90`));
+check("timer 150 detik", await evalJs(`window.__game.state.timeLeft === 150`));
 
 console.log("== 3. Klik benar / salah / hint ==");
-const L1 = await evalJs(`window.__game.LEVELS[0].diffs.map(d=>[d.x,d.y])`);
-const r1 = await evalJs(`window.__game.clickAt(${L1[0][0]}, ${L1[0][1]})`);
+const L1 = await evalJs(`window.__game.LEVELS[0].diffs.map(d=>[d.id,d.x,d.y])`);
+const r1 = await evalJs(`window.__game.clickAt(${L1[0][1]}, ${L1[0][2]})`);
 check("klik perbedaan pertama ketemu", String(r1).startsWith("found:"));
 check("skor 100", await evalJs(`window.__game.state.score === 100`));
 const t0 = await evalJs(`window.__game.state.timeLeft`);
@@ -115,31 +147,64 @@ const h = await evalJs(`window.__game.useHint()`);
 check("hint bekerja", String(h).startsWith("hint:"));
 check("hint tersisa 2", await evalJs(`window.__game.state.hintsLeft === 2`));
 
-console.log("== 4. Selesaikan level 1 ==");
-for (const [x, y] of L1.slice(1)) await evalJs(`window.__game.clickAt(${x}, ${y})`);
-check("level 1 selesai (overlay)", await evalJs(`document.getElementById('card-title').textContent.includes('Selesai')`));
-check("bintang tampil", await evalJs(`document.getElementById('card-stars').textContent.length >= 3`));
-
-console.log("== 5. Level 2 + 3 sampai akhir ==");
-await evalJs(`document.getElementById('card-btn').click()`);
-check("masuk level 2", await evalJs(`window.__game.state.level === 1`));
-const L2 = await evalJs(`window.__game.LEVELS[1].diffs.map(d=>[d.x,d.y])`);
-for (const [x, y] of L2) await evalJs(`window.__game.clickAt(${x}, ${y})`);
-check("level 2 selesai", await evalJs(`window.__game.state.level === 1 && document.getElementById('card-title').textContent.includes('Selesai')`));
-await evalJs(`document.getElementById('card-btn').click()`);
-check("masuk level 3", await evalJs(`window.__game.state.level === 2`));
-const L3 = await evalJs(`window.__game.LEVELS[2].diffs.map(d=>[d.x,d.y])`);
-for (const [x, y] of L3) await evalJs(`window.__game.clickAt(${x}, ${y})`);
+console.log("== 4. Mainkan SEMUA 16 level sampai selesai ==");
+let allFoundOk = true, denseOk = true, abDiffOk = true;
+for (let lv = 0; lv < 16; lv++) {
+  const info = await evalJs(`(() => {
+    const L = window.__game.LEVELS[${lv}];
+    return { name: L.name, n: L.diffs.length,
+      elA: document.querySelectorAll('#panel-a svg *').length,
+      elB: document.querySelectorAll('#panel-b svg *').length,
+      same: document.getElementById('svg-a').innerHTML === document.getElementById('svg-b').innerHTML,
+      diffs: L.diffs.map(d => [d.id, d.x, d.y]) };
+  })()`);
+  if (info.elA < 80 || info.elB < 80) { denseOk = false; console.log(`  (padat) ${info.name}: A=${info.elA} B=${info.elB}`); }
+  if (info.same) { abDiffOk = false; console.log(`  (A=B) ${info.name}`); }
+  for (const [id, x, y] of info.diffs) {
+    const already = await evalJs(`window.__game.state.found.has('${id}')`);
+    if (already) continue;
+    const r = await evalJs(`window.__game.clickAt(${x}, ${y})`);
+    if (r !== "found:" + id) { allFoundOk = false; console.log(`  (klik) level ${lv + 1} ${id}: ${r}`); }
+  }
+  const done = await evalJs(`window.__game.state.phase`);
+  if (lv < 15) {
+    check(`level ${lv + 1} (${info.name}) selesai`, done === "leveldone", "fase " + done);
+    await evalJs(`document.getElementById('card-btn').click()`);
+    check(`masuk level ${lv + 2}`, await evalJs(`window.__game.state.level === ${lv + 1}`));
+  } else {
+    check("level 16 selesai", done === "leveldone", "fase " + done);
+  }
+}
+check("semua klik perbedaan tepat sasaran", allFoundOk);
+check("semua scene padat (>=80 elemen SVG/panel)", denseOk);
+check("gambar A selalu berbeda dari B", abDiffOk);
 check("layar akhir SEMUA LEVEL SELESAI", await evalJs(`document.getElementById('card-title').textContent.includes('SEMUA LEVEL SELESAI')`));
-check("skor akhir > 0", await evalJs(`window.__game.state.score > 1500`));
-check("3 bintang level tercatat", await evalJs(`window.__game.state.stars.length === 3`));
+check("skor akhir > 15000", await evalJs(`window.__game.state.score > 15000`), "skor " + await evalJs(`window.__game.state.score`));
+check("16 bintang level tercatat", await evalJs(`window.__game.state.stars.length === 16`));
 
-console.log("== 6. Screenshot 4 keadaan ==");
-for (const [name, q] of [["1-cover.png", "cover"], ["2-play.png", "play"], ["3-found.png", "found"], ["4-complete.png", "complete"]]) {
+console.log("== 5. Mode Lentera ==");
+await evalJs(`window.__game.startLevel(0)`);
+const lan1 = await evalJs(`window.__game.setLantern(true)`);
+check("lentera nyala", lan1 === "lantern-on" && await evalJs(`window.__game.state.lantern === true`));
+check("overlay lentera di kedua panel", await evalJs(`document.querySelectorAll('.panel.lantern-on').length === 2`));
+await evalJs(`window.__game.lanternMove({x: 90, y: 60})`);
+check("posisi cahaya mengikuti kursor", await evalJs(`document.getElementById('lan-a').style.getPropertyValue('--lx') === '90px'`));
+check("cahaya sinkron A dan B", await evalJs(`document.getElementById('lan-b').style.getPropertyValue('--lx') === '90px' && document.getElementById('lan-b').style.getPropertyValue('--ly') === '60px'`));
+const lanClick = await evalJs(`window.__game.clickAt(90, 60)`);
+check("perbedaan bisa ditemukan dalam gelap", lanClick === "found:sun", lanClick);
+check("HUD tetap terbaca saat lentera", await evalJs(`document.getElementById('chip-level').textContent === 'LEVEL 1/16'`));
+const lan2 = await evalJs(`window.__game.setLantern(false)`);
+check("lentera mati", lan2 === "lantern-off" && await evalJs(`document.querySelectorAll('.panel.lantern-on').length === 0`));
+
+console.log("== 6. Screenshot 5 keadaan ==");
+for (const [name, q] of [["1-cover.png", "cover"], ["2-play.png", "play"], ["3-found.png", "found"], ["4-complete.png", "complete"], ["5-lantern.png", "lantern"]]) {
   await nav(`${BASE}?shot=${q}`);
   await shot(name);
   check(`screenshot ${name} tersimpan`, fs.existsSync(path.join(SHOTS, name)) && fs.statSync(path.join(SHOTS, name)).size > 10000);
 }
+await nav(`${BASE}?shot=lantern`);
+check("shot lentera: overlay nyala", await evalJs(`document.querySelectorAll('.panel.lantern-on').length === 2`));
+check("shot lentera: HUD lengkap", await evalJs(`document.getElementById('chip-level').textContent === 'LEVEL 1/16' && document.getElementById('chip-found').textContent.length === 8`));
 
 console.log("== 7. Console bersih ==");
 check("tidak ada console error / exception", consoleErrors.length === 0, consoleErrors.join(" | ").slice(0, 300));

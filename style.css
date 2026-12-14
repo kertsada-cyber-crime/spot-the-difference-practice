@@ -13,12 +13,12 @@ body {
   display: flex; align-items: center; justify-content: space-between;
   padding: 8px 14px 6px;
 }
-.brand { font-size: 30px; font-weight: 900; letter-spacing: 2px; color: #ffd93b; text-shadow: 0 2px 0 #b8860b, 0 4px 8px rgba(0,0,0,.45); }
-.brand span { font-size: 15px; color: #fff; letter-spacing: 1px; font-weight: 700; }
-.chips { display: flex; gap: 8px; align-items: center; }
+.brand { font-size: 26px; font-weight: 900; letter-spacing: 1px; color: #ffd93b; text-shadow: 0 2px 0 #b8860b, 0 4px 8px rgba(0,0,0,.45); white-space: nowrap; }
+.brand span { font-size: 14px; color: #fff; letter-spacing: 1px; font-weight: 700; }
+.chips { display: flex; gap: 6px; align-items: center; }
 .chip {
   background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35);
-  border-radius: 999px; padding: 5px 12px; font-size: 15px; font-weight: 800; color: #fff;
+  border-radius: 999px; padding: 4px 10px; font-size: 14px; font-weight: 800; color: #fff;
   white-space: nowrap;
 }
 .chip.btn { cursor: pointer; background: #ff9f1c; border-color: #e07b00; color: #3a2400; }
@@ -26,6 +26,21 @@ body {
 .chip.btn:disabled { opacity: .45; cursor: default; }
 #chip-time.low { background: #e63946; border-color: #ff8a94; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: .55; } }
+
+.chip.btn.lantern { background: #5a189a; border-color: #9d4edd; color: #fff; }
+.chip.btn.lantern.on { background: #ffd93b; border-color: #e8a100; color: #3a2400; }
+
+/* ---------- Mode Lentera ---------- */
+.svg-holder { position: absolute; inset: 0; }
+.svg-holder svg { display: block; width: 560px; height: 360px; }
+.lantern-veil {
+  position: absolute; inset: 0; display: none; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle 150px at var(--lx, 280px) var(--ly, 180px),
+    rgba(2, 6, 20, 0) 0px, rgba(2, 6, 20, 0) 105px,
+    rgba(2, 6, 20, .55) 135px, rgba(2, 6, 20, .96) 165px);
+}
+.panel.lantern-on .lantern-veil { display: block; }
+.panel.lantern-on { cursor: none; }
 
 /* ---------- Stage ---------- */
 #stage { flex: 1; display: flex; gap: 10px; padding: 0 14px 10px; align-items: stretch; }
