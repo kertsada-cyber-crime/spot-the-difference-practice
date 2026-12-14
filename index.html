@@ -11,12 +11,16 @@
   <header id="hud">
     <div class="brand">SELISIH <span>Cari Perbedaannya</span></div>
     <div class="chips">
-      <div class="chip" id="chip-level">LEVEL 1/3</div>
+      <div class="chip" id="chip-level">ADEGAN 1/21</div>
       <div class="chip" id="chip-time">⏱ 1:30</div>
       <div class="chip" id="chip-score">SKOR 0</div>
-      <div class="chip" id="chip-found">●●●●●</div>
+      <div class="chip" id="chip-found">0/8</div>
+      <div class="chip" id="chip-streak" title="Streak Mode Kilat">🔥 ×1</div>
       <button class="chip btn" id="btn-hint">💡 HINT (3)</button>
       <button class="chip btn lantern" id="btn-lantern">🔦 LENTERA</button>
+      <button class="chip btn kilat" id="btn-kilat">⚡ KILAT</button>
+      <button class="chip btn" id="btn-levels">🗺 ADEGAN</button>
+      <button class="chip btn koleksi" id="btn-gallery">🃏 KOLEKSI 0/199</button>
     </div>
   </header>
 
@@ -29,6 +33,7 @@
       <div id="vs">VS</div>
       <div id="dots"></div>
       <div id="msg">Temukan semua perbedaan!</div>
+      <div id="mascot-hud" title="Si Lensa, si burung hantu detektif"></div>
     </div>
     <div class="panel-wrap">
       <div class="panel-label">GAMBAR B</div>
@@ -38,11 +43,36 @@
 
   <div id="overlay" class="hidden">
     <div id="card">
+      <div id="mascot-card"></div>
       <h1 id="card-title">Taman Pagi</h1>
       <p id="card-sub">Temukan 5 perbedaan antara kedua gambar.</p>
+      <div id="card-big"></div>
       <div id="card-stars"></div>
       <p id="card-score"></p>
       <button id="card-btn">MULAI MAIN</button>
+    </div>
+  </div>
+
+  <div id="levels-overlay" class="hidden">
+    <div id="levels-card">
+      <h2>🗺 PILIH ADEGAN</h2>
+      <p id="levels-sub">21 adegan • 199 perbedaan • Klik satu adegan untuk memainkannya</p>
+      <div id="levels-grid"></div>
+      <div id="levels-foot">
+        <button id="levels-close">TUTUP</button>
+        <button id="levels-gallery">🃏 LIHAT KOLEKSI</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gallery-overlay" class="hidden">
+    <div id="gallery-card">
+      <h2>🃏 GALERI KOLEKSI — SI LENSA</h2>
+      <p id="gallery-sub">0/199 kartu terkumpul</p>
+      <div id="gallery-grid"></div>
+      <div id="gallery-foot">
+        <button id="gallery-close">TUTUP</button>
+      </div>
     </div>
   </div>
 </div>

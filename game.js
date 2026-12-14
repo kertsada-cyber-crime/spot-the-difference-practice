@@ -24,53 +24,191 @@ function seedOf(s) {
 }
 const pick = (S, arr) => arr[Math.floor(S() * arr.length)];
 
-/* ---------------- Helper gambar kecil (dipakai semua adegan) ---------------- */
+/* ---------------- Helper gambar detail (dipakai semua adegan) ---------------- */
+/* Awan berdetail: gumpalan berlapis + bayangan bawah + kilau atas. */
 function cloud(x, y, s = 1, o = 0.95) {
-  return `<g fill="#fff" opacity="${o}"><ellipse cx="${x}" cy="${y}" rx="${42 * s}" ry="${18 * s}"/>` +
+  return `<g fill="#fff" opacity="${o}">` +
+    `<ellipse cx="${x}" cy="${y + 4 * s}" rx="${46 * s}" ry="${16 * s}" fill="#dbeafe"/>` +
+    `<ellipse cx="${x}" cy="${y}" rx="${42 * s}" ry="${18 * s}"/>` +
     `<ellipse cx="${x + 30 * s}" cy="${y - 7 * s}" rx="${30 * s}" ry="${15 * s}"/>` +
-    `<ellipse cx="${x - 32 * s}" cy="${y + 4 * s}" rx="${26 * s}" ry="${12 * s}"/></g>`;
+    `<ellipse cx="${x - 32 * s}" cy="${y + 4 * s}" rx="${26 * s}" ry="${12 * s}"/>` +
+    `<ellipse cx="${x + 8 * s}" cy="${y - 12 * s}" rx="${18 * s}" ry="${10 * s}"/>` +
+    `<ellipse cx="${x - 10 * s}" cy="${y - 10 * s}" rx="${14 * s}" ry="${8 * s}" fill="#fff" opacity=".9"/></g>`;
 }
+/* Burung berdetail: sayap ganda + badan + paruh kecil. */
 function bird(x, y, s = 1, c = "#33415c") {
-  return `<path d="M${x} ${y} q${7 * s} ${-8 * s} ${14 * s} 0 q${7 * s} ${-8 * s} ${14 * s} 0" stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  return `<g stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round">` +
+    `<path d="M${x} ${y} q${7 * s} ${-8 * s} ${14 * s} 0 q${7 * s} ${-8 * s} ${14 * s} 0"/>` +
+    `<path d="M${x + 4 * s} ${y + 3 * s} q${5 * s} ${-5 * s} ${10 * s} 0" stroke-width="1.8" opacity=".7"/>` +
+    `<circle cx="${x + 14 * s}" cy="${y - 1 * s}" r="1.8" fill="${c}" stroke="none"/></g>`;
 }
+/* Layang-layang berdetail: belah ketupat + ekor pita. */
+function kite(x, y, s, c1, c2) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">` +
+    `<path d="M0 -22 L16 0 L0 22 L-16 0 Z" fill="${c1}" stroke="#fff" stroke-width="2"/>` +
+    `<path d="M0 -22 L16 0 L0 22 Z" fill="${c2}" opacity=".85"/>` +
+    `<path d="M-16 0 L16 0 M0 -22 L0 22" stroke="#fff" stroke-width="1.5"/>` +
+    `<path d="M0 22 q-4 12 2 20 q-6 8 0 16" stroke="#8b5a2b" stroke-width="2" fill="none"/>` +
+    `<path d="M-2 34 l6 4 -6 4 Z M0 48 l6 4 -6 4 Z" fill="${c2}"/></g>`;
+}
+/* Pesawat kecil berdetail: badan + jendela + sayap + ekor + asap. */
+function plane(x, y, s, c) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">` +
+    `<ellipse cx="0" cy="0" rx="26" ry="9" fill="${c}"/>` +
+    `<circle cx="18" cy="-3" r="4" fill="#bde0fe"/><circle cx="8" cy="-4" r="3" fill="#bde0fe"/><circle cx="-2" cy="-4" r="3" fill="#bde0fe"/>` +
+    `<path d="M-4 -6 L-14 -18 L-2 -8 Z" fill="${c}"/><path d="M-20 -2 L-30 -12 L-18 -8 Z" fill="${c}"/>` +
+    `<circle cx="26" cy="0" r="2.5" fill="#ffd93b"/>` +
+    `<circle cx="-28" cy="2" r="2" fill="#fff" opacity=".8"/><circle cx="-34" cy="4" r="1.5" fill="#fff" opacity=".6"/></g>`;
+}
+/* Balon udara berdetail: kanvas bergaris + keranjang + tali. */
+function balloon(x, y, s, c1, c2) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">` +
+    `<path d="M0 -30 A26 30 0 0 1 0 10 A26 30 0 0 1 0 -30" fill="${c1}"/>` +
+    `<path d="M0 -30 A12 30 0 0 1 0 10 A12 30 0 0 1 0 -30" fill="${c2}"/>` +
+    `<path d="M-18 -12 Q0 -4 18 -12 M-24 2 Q0 10 24 2" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>` +
+    `<path d="M-10 8 L-8 20 M10 8 L8 20 M0 10 L0 20" stroke="#8b5a2b" stroke-width="2"/>` +
+    `<rect x="-10" y="20" width="20" height="12" rx="3" fill="#a67c52"/></g>`;
+}
+/* Bunga berdetail: kelopak berlapis + urat + daun + bayangan tanah. */
 function flower(x, y, c, ctr = "#ffd93b") {
   let p = "";
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
-    p += `<circle cx="${(x + Math.cos(a) * 7).toFixed(1)}" cy="${(y + Math.sin(a) * 7).toFixed(1)}" r="5.5" fill="${c}"/>`;
+    p += `<circle cx="${(x + Math.cos(a) * 7).toFixed(1)}" cy="${(y + Math.sin(a) * 7).toFixed(1)}" r="5.5" fill="${c}"/>` +
+      `<circle cx="${(x + Math.cos(a) * 4).toFixed(1)}" cy="${(y + Math.sin(a) * 4).toFixed(1)}" r="2.5" fill="#fff" opacity=".55"/>`;
   }
-  return `<g><line x1="${x}" y1="${y + 6}" x2="${x}" y2="${y + 20}" stroke="#2e9e44" stroke-width="2.5"/>${p}<circle cx="${x}" cy="${y}" r="4" fill="${ctr}"/></g>`;
+  return `<g><ellipse cx="${x}" cy="${y + 21}" rx="9" ry="3" fill="#000" opacity=".12"/>` +
+    `<line x1="${x}" y1="${y + 6}" x2="${x}" y2="${y + 20}" stroke="#2e9e44" stroke-width="2.5"/>` +
+    `<path d="M${x} ${y + 14} q-8 -2 -10 -8 q8 -2 10 8" fill="#37b24d"/>` +
+    `<path d="M${x} ${y + 16} q8 -2 10 -8 q-8 -2 -10 8" fill="#2e9e44"/>${p}` +
+    `<circle cx="${x}" cy="${y}" r="4" fill="${ctr}"/><circle cx="${x - 1.5}" cy="${y - 1.5}" r="1.5" fill="#8b5a2b"/></g>`;
 }
+/* Rumpun rumput berdetail: 5 helai + bunga rumput kecil. */
 function grassTuft(x, y, s = 1, c = "#2e9e44") {
   return `<g stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round">` +
     `<path d="M${x} ${y} q${-4 * s} ${-12 * s} ${-8 * s} ${-16 * s}"/>` +
     `<path d="M${x + 4} ${y} q0 ${-13 * s} ${2 * s} ${-18 * s}"/>` +
-    `<path d="M${x + 8} ${y} q${4 * s} ${-11 * s} ${9 * s} ${-15 * s}"/></g>`;
+    `<path d="M${x + 8} ${y} q${4 * s} ${-11 * s} ${9 * s} ${-15 * s}"/>` +
+    `<path d="M${x - 3} ${y} q${-6 * s} ${-8 * s} ${-10 * s} ${-10 * s}" stroke="#37b24d" stroke-width="2"/>` +
+    `<path d="M${x + 11} ${y} q${6 * s} ${-8 * s} ${10 * s} ${-11 * s}" stroke="#37b24d" stroke-width="2"/>` +
+    `<circle cx="${x + 6 * s}" cy="${y - 19 * s}" r="2" fill="#ffd93b" stroke="none"/></g>`;
 }
+/* Pohon berdetail: batang bertekstur + tajuk berlapis + bayangan + buah + sarang burung kecil. */
 function tree(x, y, s, leaf = "#2e9e44", leaf2 = "#37b24d", fruit = null) {
-  return `<g><rect x="${x - 7 * s}" y="${y - 40 * s}" width="${14 * s}" height="${44 * s}" fill="#8b5a2b"/>` +
+  return `<g><ellipse cx="${x + 6 * s}" cy="${y + 2 * s}" rx="${30 * s}" ry="${6 * s}" fill="#000" opacity=".15"/>` +
+    `<rect x="${x - 7 * s}" y="${y - 40 * s}" width="${14 * s}" height="${44 * s}" fill="#8b5a2b"/>` +
+    `<path d="M${x - 4 * s} ${y - 38 * s} q2 ${12 * s} 0 ${24 * s} M${x + 4 * s} ${y - 30 * s} q-2 ${10 * s} 0 ${18 * s}" stroke="#6b4423" stroke-width="2" fill="none"/>` +
     `<circle cx="${x}" cy="${y - 62 * s}" r="${30 * s}" fill="${leaf}"/>` +
     `<circle cx="${x - 24 * s}" cy="${y - 42 * s}" r="${20 * s}" fill="${leaf2}"/>` +
     `<circle cx="${x + 24 * s}" cy="${y - 42 * s}" r="${20 * s}" fill="${leaf2}"/>` +
-    (fruit ? `<circle cx="${x - 14 * s}" cy="${y - 52 * s}" r="6" fill="${fruit}"/><circle cx="${x + 16 * s}" cy="${y - 40 * s}" r="6" fill="${fruit}"/>` : "") + `</g>`;
+    `<circle cx="${x - 12 * s}" cy="${y - 72 * s}" r="${10 * s}" fill="${leaf2}" opacity=".8"/>` +
+    `<circle cx="${x + 10 * s}" cy="${y - 70 * s}" r="${8 * s}" fill="${leaf}" opacity=".8"/>` +
+    `<circle cx="${x - 6 * s}" cy="${y - 56 * s}" r="3" fill="#fff" opacity=".35"/>` +
+    (fruit ? `<circle cx="${x - 14 * s}" cy="${y - 52 * s}" r="6" fill="${fruit}"/><circle cx="${x + 16 * s}" cy="${y - 40 * s}" r="6" fill="${fruit}"/><circle cx="${x + 2 * s}" cy="${y - 66 * s}" r="5" fill="${fruit}"/>` : "") + `</g>`;
 }
+/* Semak berdetail: gumpalan berlapis + beri + kilau daun. */
 function bush(x, y, s, c = "#37b24d") {
-  return `<g fill="${c}"><circle cx="${x}" cy="${y}" r="${16 * s}"/><circle cx="${x - 14 * s}" cy="${y + 4 * s}" r="${12 * s}"/><circle cx="${x + 14 * s}" cy="${y + 4 * s}" r="${12 * s}"/></g>`;
+  return `<g fill="${c}"><ellipse cx="${x}" cy="${y + 8 * s}" rx="${22 * s}" ry="${5 * s}" fill="#000" opacity=".12"/>` +
+    `<circle cx="${x}" cy="${y}" r="${16 * s}"/><circle cx="${x - 14 * s}" cy="${y + 4 * s}" r="${12 * s}"/><circle cx="${x + 14 * s}" cy="${y + 4 * s}" r="${12 * s}"/>` +
+    `<circle cx="${x - 8 * s}" cy="${y - 8 * s}" r="${7 * s}" fill="#2e9e44" opacity=".8"/>` +
+    `<circle cx="${x + 8 * s}" cy="${y - 6 * s}" r="${6 * s}" fill="#7ec850" opacity=".8"/>` +
+    `<circle cx="${x - 6 * s}" cy="${y - 2 * s}" r="3" fill="#ff4d6d"/><circle cx="${x + 10 * s}" cy="${y + 2 * s}" r="3" fill="#ff4d6d"/><circle cx="${x + 2 * s}" cy="${y - 10 * s}" r="2.5" fill="#ffd93b"/></g>`;
 }
+/* Batu berdetail: bayangan + kilau + retakan + lumut. */
 function rock(x, y, s, c = "#9c9c9c") {
-  return `<ellipse cx="${x}" cy="${y}" rx="${16 * s}" ry="${10 * s}" fill="${c}"/><ellipse cx="${x - 4 * s}" cy="${y - 3 * s}" rx="${8 * s}" ry="${5 * s}" fill="#bdbdbd"/>`;
+  return `<g><ellipse cx="${x + 3 * s}" cy="${y + 6 * s}" rx="${18 * s}" ry="${4 * s}" fill="#000" opacity=".15"/>` +
+    `<ellipse cx="${x}" cy="${y}" rx="${16 * s}" ry="${10 * s}" fill="${c}"/>` +
+    `<ellipse cx="${x - 4 * s}" cy="${y - 3 * s}" rx="${8 * s}" ry="${5 * s}" fill="#bdbdbd"/>` +
+    `<path d="M${x - 8 * s} ${y + 2 * s} q${4 * s} ${-4 * s} ${9 * s} ${-1 * s}" stroke="#777" stroke-width="1.5" fill="none"/>` +
+    `<circle cx="${x + 8 * s}" cy="${y + 2 * s}" r="3" fill="#7ec850" opacity=".8"/><circle cx="${x + 11 * s}" cy="${y - 1 * s}" r="2" fill="#37b24d"/></g>`;
 }
+/* Jamur berdetail: batang bergaris + tudung berbintik + bayangan. */
 function mush(x, y, s, cap = "#e63946") {
-  return `<g><rect x="${x - 3 * s}" y="${y}" width="${6 * s}" height="${12 * s}" fill="#fff8e1"/>` +
+  return `<g><ellipse cx="${x}" cy="${y + 13 * s}" rx="${10 * s}" ry="${3 * s}" fill="#000" opacity=".12"/>` +
+    `<rect x="${x - 3 * s}" y="${y}" width="${6 * s}" height="${12 * s}" fill="#fff8e1"/>` +
+    `<path d="M${x - 1 * s} ${y + 2} v8 M${x + 1 * s} ${y + 3} v7" stroke="#d9c27a" stroke-width="1" fill="none"/>` +
     `<path d="M${x - 12 * s} ${y + 2} A${12 * s} ${10 * s} 0 0 1 ${x + 12 * s} ${y + 2} Z" fill="${cap}"/>` +
-    `<circle cx="${x - 5 * s}" cy="${y - 4 * s}" r="2" fill="#fff"/><circle cx="${x + 5 * s}" cy="${y - 6 * s}" r="2" fill="#fff"/></g>`;
+    `<circle cx="${x - 5 * s}" cy="${y - 4 * s}" r="2" fill="#fff"/><circle cx="${x + 5 * s}" cy="${y - 6 * s}" r="2" fill="#fff"/>` +
+    `<circle cx="${x + 1 * s}" cy="${y - 2 * s}" r="1.5" fill="#fff"/><circle cx="${x - 8 * s}" cy="${y - 1 * s}" r="1.5" fill="#fff"/></g>`;
 }
+/* Kupu-kupu berdetail: sayap berpola + bintik + antena melengkung. */
 function butterfly(x, y, c, s = 1) {
   return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="-6" cy="0" rx="7" ry="10" fill="${c}" transform="rotate(-25 -6 0)"/>` +
     `<ellipse cx="6" cy="0" rx="7" ry="10" fill="${c}" transform="rotate(25 6 0)"/>` +
     `<ellipse cx="-6" cy="0" rx="3" ry="5" fill="#fff" opacity=".7" transform="rotate(-25 -6 0)"/>` +
     `<ellipse cx="6" cy="0" rx="3" ry="5" fill="#fff" opacity=".7" transform="rotate(25 6 0)"/>` +
-    `<line x1="0" y1="-6" x2="0" y2="8" stroke="#333" stroke-width="2"/></g>`;
+    `<circle cx="-7" cy="-5" r="2" fill="#fff" opacity=".8"/><circle cx="7" cy="-5" r="2" fill="#fff" opacity=".8"/>` +
+    `<line x1="0" y1="-6" x2="0" y2="8" stroke="#333" stroke-width="2"/>` +
+    `<path d="M0 -6 q-3 -5 -6 -6 M0 -6 q3 -5 6 -6" stroke="#333" stroke-width="1.5" fill="none"/></g>`;
+}
+/* Ikan berdetail: sirip + sisik + ekor berlapis + mata berkilau. */
+function fish(x, y, s, c, flip = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${flip * s} ${s})"><ellipse cx="0" cy="0" rx="16" ry="9" fill="${c}"/>` +
+    `<path d="M14 0 L26 -8 L26 8 Z" fill="${c}"/><path d="M14 0 L22 -5 L22 5 Z" fill="#fff" opacity=".4"/>` +
+    `<path d="M-2 -8 q4 -5 8 0 q-4 2 -8 0" fill="#fff" opacity=".5"/>` +
+    `<circle cx="-7" cy="-2" r="2.5" fill="#222"/><circle cx="-8" cy="-3" r="1" fill="#fff"/>` +
+    `<path d="M2 -4 q3 4 0 8 M7 -4 q3 4 0 8" stroke="#000" stroke-width="1" opacity=".25" fill="none"/></g>`;
+}
+/* Matahari berwajah: pipi + senyum + sinar berlapis + kilau. */
+function sunFace(x, y, r, c) {
+  let rays = "";
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    rays += `<line x1="${x + Math.cos(a) * (r + 5)}" y1="${y + Math.sin(a) * (r + 5)}" x2="${x + Math.cos(a) * (r + 14)}" y2="${y + Math.sin(a) * (r + 14)}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  return `<circle cx="${x}" cy="${y}" r="${r + 8}" fill="${c}" opacity=".22"/>` + rays +
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#e8a100" stroke-width="2.5"/>` +
+    `<circle cx="${x - r * 0.35}" cy="${y - r * 0.3}" r="2.5" fill="#333"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.3}" r="2.5" fill="#333"/>` +
+    `<circle cx="${x - r * 0.35}" cy="${y - r * 0.3}" r="1" fill="#fff"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.3}" r="1" fill="#fff"/>` +
+    `<circle cx="${x - r * 0.55}" cy="${y + r * 0.15}" r="${r * 0.14}" fill="#ff8fa3" opacity=".8"/>` +
+    `<circle cx="${x + r * 0.55}" cy="${y + r * 0.15}" r="${r * 0.14}" fill="#ff8fa3" opacity=".8"/>` +
+    `<path d="M${x - r * 0.3} ${y + r * 0.15} q${r * 0.3} ${r * 0.35} ${r * 0.6} 0" stroke="#333" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+}
+/* Bulan berwajah: kawah + senyum tidur + kilau. */
+function moonFace(x, y, r) {
+  return `<circle cx="${x}" cy="${y}" r="${r + 6}" fill="#f8f9fa" opacity=".2"/>` +
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="#f8f9fa" stroke="#dee2e6" stroke-width="2"/>` +
+    `<circle cx="${x - 10}" cy="${y - 6}" r="6" fill="#e9ecef"/><circle cx="${x + 8}" cy="${y + 8}" r="4" fill="#e9ecef"/>` +
+    `<circle cx="${x + 10}" cy="${y - 10}" r="3" fill="#e9ecef"/><circle cx="${x - 4}" cy="${y + 12}" r="2.5" fill="#e9ecef"/>` +
+    `<path d="M${x - 9} ${y - 2} q4 3 8 0 M${x + 2} ${y - 2} q4 3 8 0" stroke="#495057" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+    `<path d="M${x - 4} ${y + 8} q4 3 8 0" stroke="#495057" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+}
+/* Isi sudut panel: kerikil + rumput + kilau + bunga kecil, seeded identik A/B. */
+function filler(S, kind = "grass") {
+  let out = "";
+  for (let i = 0; i < 20; i++) {
+    const x = 12 + S() * 536, y = 300 + S() * 52;
+    if (kind === "grass") out += (S() < 0.5 ? grassTuft(x, y, 0.6 + S() * 0.4) : `<circle cx="${x}" cy="${y}" r="${2 + S() * 2}" fill="#fff" opacity=".7"/><circle cx="${x + 8}" cy="${y + 4}" r="1.5" fill="#ffd93b" opacity=".8"/>`);
+    else if (kind === "sand") out += `<circle cx="${x}" cy="${y}" r="${2 + S() * 3}" fill="${S() < 0.5 ? "#fff" : "#e8d8a8"}" opacity=".85"/><path d="M${x} ${y} q4 3 8 0" stroke="#d9a05b" stroke-width="1.5" fill="none" opacity=".7"/>`;
+    else if (kind === "water") out += `<circle cx="${x}" cy="${20 + S() * 260}" r="${1.5 + S() * 2}" fill="#fff" opacity=".6"/><path d="M${x} ${y - 260 + S() * 20} q6 3 12 0" stroke="#90e0ef" stroke-width="1.5" fill="none" opacity=".6"/>`;
+    else out += `<circle cx="${x}" cy="${y}" r="${1.5 + S() * 2}" fill="#ffd93b" opacity=".7"/><circle cx="${x + 10}" cy="${y + 6}" r="1.5" fill="#fff" opacity=".7"/>`;
+  }
+  return out;
+}
+/* ---- Maskot: Si Lensa, burung hantu detektif berkaca pembesar ---- */
+function mascotSVG(pose = "idle") {
+  const lens = pose === "hint"
+    ? `<g transform="rotate(-18 78 58)"><circle cx="78" cy="52" r="17" fill="#bde0fe" opacity=".45" stroke="#8b5a2b" stroke-width="4"/><circle cx="73" cy="47" r="4" fill="#fff" opacity=".8"/><line x1="90" y1="64" x2="102" y2="78" stroke="#8b5a2b" stroke-width="5" stroke-linecap="round"/></g>`
+    : `<g><circle cx="78" cy="58" r="15" fill="#bde0fe" opacity=".45" stroke="#8b5a2b" stroke-width="4"/><circle cx="73" cy="53" r="3.5" fill="#fff" opacity=".8"/><line x1="89" y1="69" x2="100" y2="82" stroke="#8b5a2b" stroke-width="5" stroke-linecap="round"/></g>`;
+  const wing = pose === "celebrate"
+    ? `<path d="M22 62 q-14 -18 -4 -30 q12 4 12 22 Z" fill="#7a4a21"/><path d="M98 62 q14 -18 4 -30 q-12 4 -12 22 Z" fill="#7a4a21"/>`
+    : `<ellipse cx="24" cy="66" rx="8" ry="16" fill="#7a4a21" transform="rotate(12 24 66)"/><ellipse cx="96" cy="66" rx="8" ry="16" fill="#7a4a21" transform="rotate(-12 96 66)"/>`;
+  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Si Lensa, burung hantu detektif">` +
+    `<ellipse cx="60" cy="112" rx="34" ry="6" fill="#000" opacity=".15"/>` +
+    `<path d="M38 22 L34 6 L50 16 Z M82 22 L86 6 L70 16 Z" fill="#8b5a2b"/>` +
+    `<ellipse cx="60" cy="66" rx="38" ry="42" fill="#8b5a2b"/>` +
+    `<ellipse cx="60" cy="72" rx="26" ry="28" fill="#d9b48a"/>` + wing +
+    `<circle cx="44" cy="52" r="13" fill="#fff"/><circle cx="76" cy="52" r="13" fill="#fff"/>` +
+    `<circle cx="44" cy="52" r="6" fill="#222"/><circle cx="76" cy="52" r="6" fill="#222"/>` +
+    `<circle cx="42" cy="50" r="2" fill="#fff"/><circle cx="74" cy="50" r="2" fill="#fff"/>` +
+    `<circle cx="44" cy="52" r="13" fill="none" stroke="#6b4423" stroke-width="2"/>` +
+    `<circle cx="76" cy="52" r="13" fill="none" stroke="#6b4423" stroke-width="2"/>` +
+    `<path d="M56 66 L64 66 L60 72 Z" fill="#ff9f1c"/>` +
+    `<path d="M50 80 q10 7 20 0" stroke="#5b3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>` +
+    `<path d="M48 96 h24 M52 104 h16" stroke="#5b3a1a" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M34 40 q-6 6 -2 12 M86 40 q6 6 2 12" stroke="#6b4423" stroke-width="2" fill="none"/>` + lens +
+    `<path d="M40 26 l6 -4 M80 26 l-6 -4" stroke="#ffd93b" stroke-width="3" stroke-linecap="round"/>` +
+    `</svg>`;
 }
 function star4(x, y, s, c = "#ffd93b") {
   return `<path d="M${x} ${y - 10 * s} L${x + 3 * s} ${y - 3 * s} L${x + 10 * s} ${y} L${x + 3 * s} ${y + 3 * s} L${x} ${y + 10 * s} L${x - 3 * s} ${y + 3 * s} L${x - 10 * s} ${y} L${x - 3 * s} ${y - 3 * s} Z" fill="${c}"/>`;
@@ -84,37 +222,47 @@ function gradDef(id, stops) {
   return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">` +
     stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("") + `</linearGradient></defs>`;
 }
-/* Langit berlapis: gradasi + matahari/bulan + awan + burung (seeded, identik A/B). */
+/* Langit berlapis v3: gradasi 3 lapis + matahari/bulan BERWAJAH + awan
+   berdetail + burung + bintang + layang-layang/pesawat/balon sesuai tema
+   (semua seeded, identik A/B). */
 function skyLayer(side, S, pal) {
   const id = `sky${side}${pal.key}`;
-  let out = gradDef(id, pal.stops) + `<rect width="560" height="360" fill="url(#${id})"/>`;
-  if (pal.moon) {
-    out += `<circle cx="${pal.celX}" cy="${pal.celY}" r="${pal.celR}" fill="#f8f9fa" stroke="#dee2e6" stroke-width="2"/>` +
-      `<circle cx="${pal.celX - 10}" cy="${pal.celY - 6}" r="6" fill="#e9ecef"/><circle cx="${pal.celX + 8}" cy="${pal.celY + 8}" r="4" fill="#e9ecef"/>`;
-  } else {
-    out += `<circle cx="${pal.celX}" cy="${pal.celY}" r="${pal.celR}" fill="${pal.cel}" stroke="${pal.celStroke || "#e8a100"}" stroke-width="3"/>`;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      out += `<line x1="${pal.celX + Math.cos(a) * (pal.celR + 6)}" y1="${pal.celY + Math.sin(a) * (pal.celR + 6)}" x2="${pal.celX + Math.cos(a) * (pal.celR + 14)}" y2="${pal.celY + Math.sin(a) * (pal.celR + 14)}" stroke="${pal.cel}" stroke-width="3" stroke-linecap="round"/>`;
-    }
+  const stops = pal.stops.length === 2
+    ? [[pal.stops[0][0], pal.stops[0][1]], [0.55, pal.stops[1][1]], [pal.stops[1][0], pal.stops[1][1]]]
+    : pal.stops;
+  let out = gradDef(id, stops) + `<rect width="560" height="360" fill="url(#${id})"/>`;
+  /* lapisan kabut cahaya di kaki langit */
+  out += `<ellipse cx="280" cy="200" rx="330" ry="40" fill="#fff" opacity=".12"/>`;
+  if (pal.stars) {
+    for (let i = 0; i < 26; i++) out += sparkle(20 + S() * 520, 10 + S() * 150, 0.4 + S() * 0.6, "#fff");
   }
+  if (pal.moon) out += moonFace(pal.celX, pal.celY, pal.celR);
+  else out += sunFace(pal.celX, pal.celY, pal.celR, pal.cel);
   for (let i = 0; i < (pal.cloudN ?? 3); i++) {
     out += cloud(60 + S() * 440, 30 + S() * 70, 0.7 + S() * 0.6, pal.cloudOp ?? 0.95);
   }
   for (let i = 0; i < (pal.birdN ?? 3); i++) {
     out += bird(120 + S() * 340, 40 + S() * 60, 0.8 + S() * 0.5, pal.birdC || "#33415c");
   }
-  if (pal.stars) {
-    for (let i = 0; i < 26; i++) out += sparkle(20 + S() * 520, 10 + S() * 150, 0.4 + S() * 0.6, "#fff");
+  if (pal.kite) out += kite(pal.kite[0], pal.kite[1], pal.kite[2] || 1, "#e63946", "#ffd93b");
+  if (pal.kite2) out += kite(pal.kite2[0], pal.kite2[1], pal.kite2[2] || 0.8, "#4361ee", "#2ec4b6");
+  if (pal.plane) out += plane(pal.plane[0], pal.plane[1], pal.plane[2] || 1, "#e63946");
+  if (pal.balloon) out += balloon(pal.balloon[0], pal.balloon[1], pal.balloon[2] || 1, pal.balloonC1 || "#ff6b6b", pal.balloonC2 || "#ffd93b");
+  /* partikel cahaya / serbuk sari melayang (seeded) */
+  for (let i = 0; i < 12; i++) {
+    out += `<circle cx="${20 + S() * 520}" cy="${20 + S() * 180}" r="${1 + S() * 1.8}" fill="${S() < 0.5 ? "#fff" : "#ffd93b"}" opacity=".55"/>`;
   }
   return out;
 }
-/* Bunga/rumput acak di tanah (identik A/B karena seed sama). */
+/* Bunga/rumput acak di tanah (identik A/B karena seed sama) — lebih padat. */
 function meadow(S, y0, y1, n, colors) {
   let out = "";
   for (let i = 0; i < n; i++) {
     const x = 15 + S() * 530, y = y0 + S() * (y1 - y0);
     out += S() < 0.6 ? flower(x, y, pick(S, colors)) : grassTuft(x, y, 0.8 + S() * 0.5);
+  }
+  for (let i = 0; i < 6; i++) {
+    out += `<circle cx="${15 + S() * 530}" cy="${y0 + S() * (y1 - y0)}" r="${2 + S() * 2}" fill="#fff" opacity=".65"/>`;
   }
   return out;
 }
@@ -128,7 +276,7 @@ function scenePark(side) {
   const cloudX = B ? 372 : 300;
   const benchC = B ? "#4361ee" : "#c08a5e";
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
-    skyLayer(side, S, { key: "park", stops: [[0, "#7ec8f7"], [1, "#cfeeff"]], cel: sun, celX: 90, celY: 60, celR: 34, cloudN: 2, birdN: 2 }) +
+    skyLayer(side, S, { key: "park", stops: [[0, "#7ec8f7"], [1, "#cfeeff"]], cel: sun, celX: 90, celY: 60, celR: 34, cloudN: 2, birdN: 2, kite: [480, 70, 0.9], kite2: [380, 45, 0.7] }) +
     `<g fill="#fff" opacity="0.95"><ellipse cx="${cloudX}" cy="55" rx="42" ry="18"/><ellipse cx="${cloudX + 30}" cy="48" rx="30" ry="15"/></g>` +
     (B ? `<g stroke="#5b7fa6" stroke-width="3" fill="none"><path d="M430 80 q8 -8 16 0 q8 -8 16 0"/><circle cx="438" cy="78" r="3" fill="#5b7fa6" stroke="none"/></g>` : ``) +
     `<path d="M0 250 Q140 210 280 245 T560 240 V360 H0 Z" fill="#7ec850"/>` +
@@ -209,7 +357,7 @@ function sceneKitchen(side) {
     `<path d="M70 340 q15 10 30 0" stroke="#222" stroke-width="3" fill="none"/><path d="M150 300 q14 -14 4 -26" stroke="#ff8fa3" stroke-width="8" fill="none"/></g>` +
     (B ? `<g><ellipse cx="500" cy="330" rx="26" ry="12" fill="#ffb703"/><circle cx="486" cy="316" r="12" fill="#ffb703"/><path d="M474 308 l-8 -8 M498 308 l8 -8" stroke="#ffb703" stroke-width="4" stroke-linecap="round"/><circle cx="482" cy="314" r="2" fill="#222"/><circle cx="490" cy="314" r="2" fill="#222"/></g>` : ``) +
     `<g><rect x="470" y="262" width="60" height="30" rx="6" fill="#e9ecef" stroke="#adb5bd" stroke-width="2"/><circle cx="486" cy="277" r="6" fill="#ff9f1c"/><circle cx="506" cy="277" r="6" fill="#ff4d6d"/></g>` +
-    `</svg>`;
+    filler(S, "dots") + filler(S, "dots") + `</svg>`;
 }
 
 /* ================= ADEGAN 3 — PANTAI SENJA ================= */
@@ -221,7 +369,7 @@ function sceneBeach(side) {
   const shell = B ? "#2ec4b6" : "#ff9f1c";
   const sunR = B ? 26 : 36;
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
-    skyLayer(side, S, { key: "beach", stops: [[0, "#ffb703"], [0.55, "#fb8500"], [1, "#ff6b35"]], cel: "#fff3b0", celX: 430, celY: 90, celR: sunR, celStroke: "#ffd93b", cloudN: 1, birdN: 2 }) +
+    skyLayer(side, S, { key: "beach", stops: [[0, "#ffb703"], [0.55, "#fb8500"], [1, "#ff6b35"]], cel: "#fff3b0", celX: 430, celY: 90, celR: sunR, celStroke: "#ffd93b", cloudN: 1, birdN: 2, kite: [180, 60, 0.9], balloon: [520, 55, 0.7] }) +
     (B ? `` : `<g fill="#fff" opacity="0.9"><ellipse cx="250" cy="50" rx="44" ry="15"/><ellipse cx="280" cy="42" rx="28" ry="12"/></g>`) +
     `<rect y="180" width="560" height="90" fill="#219ebc"/>` +
     `<path d="M0 200 Q90 188 180 200 T360 200 T560 200" stroke="#8ecae6" stroke-width="4" fill="none"/>` +
@@ -253,7 +401,7 @@ function sceneBeach(side) {
     `<g><path d="M260 305 q8 -10 16 0 q8 -10 16 0" stroke="#ff6b6b" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M260 313 q8 6 16 0 q8 6 16 0" stroke="#ff6b6b" stroke-width="4" fill="none" stroke-linecap="round"/></g>` +
     `<g><path d="M440 285 l4 8 9 1 -6 6 2 9 -9 -4 -9 4 2 -9 -6 -6 9 -1 Z" fill="#b5179e"/></g>` +
     `<g stroke="#d9a05b" stroke-width="2" fill="none" opacity=".7"><path d="M240 300 q6 4 12 0 M260 335 q6 4 12 0 M460 305 q6 4 12 0"/></g>` +
-    `</svg>`;
+    filler(S, "sand") + `</svg>`;
 }
 
 /* ================= ADEGAN 4 — PASAR PAGI ================= */
@@ -279,7 +427,7 @@ function sceneMarket(side) {
     return `<g>${s}<ellipse cx="${x}" cy="${y + 6}" rx="30" ry="7" fill="#8b5a2b"/></g>`;
   }
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
-    skyLayer(side, S, { key: "market", stops: [[0, "#a8e0ff"], [1, "#fff3c4"]], cel: "#ffd93b", celX: 500, celY: 55, celR: 30, cloudN: 3, birdN: 3 }) +
+    skyLayer(side, S, { key: "market", stops: [[0, "#a8e0ff"], [1, "#fff3c4"]], cel: "#ffd93b", celX: 500, celY: 55, celR: 30, cloudN: 3, birdN: 3, balloon: [80, 60, 0.8] }) +
     `<path d="M0 210 Q140 170 280 200 T560 195 V360 H0 Z" fill="#8ac926"/>` +
     `<path d="M0 250 Q180 225 360 248 T560 245 V360 H0 Z" fill="#6a994e"/>` +
     `<path d="M0 290 Q200 270 400 292 T560 288 V360 H0 Z" fill="#c9a86a"/>` +
@@ -406,7 +554,7 @@ function sceneSpace(side) {
     `<g><circle cx="520" cy="300" r="${moonR}" fill="#e9ecef"/><circle cx="514" cy="296" r="4" fill="#ccc"/><circle cx="526" cy="304" r="3" fill="#ccc"/></g>` +
     (B ? `<g><circle cx="60" cy="120" r="12" fill="#ff9f1c"/><ellipse cx="60" cy="120" rx="20" ry="5" fill="none" stroke="#ffd93b" stroke-width="2" transform="rotate(-15 60 120)"/></g>` : ``) +
     `<g><ellipse cx="60" cy="330" rx="40" ry="8" fill="${nebC}" opacity=".5"/><ellipse cx="60" cy="330" rx="24" ry="5" fill="#fff" opacity=".5"/></g>` +
-    `</svg>`;
+    filler(S, "dots") + filler(S, "dots") + `</svg>`;
 }
 
 /* ================= ADEGAN 8 — PERPUSTAKAAN ================= */
@@ -447,7 +595,7 @@ function sceneLibrary(side) {
     (B ? `<g><ellipse cx="90" cy="330" rx="22" ry="10" fill="#ff9f1c"/><circle cx="78" cy="318" r="11" fill="#ff9f1c"/><path d="M68 310 l-6 -8 M88 310 l6 -8" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round"/><circle cx="74" cy="316" r="2" fill="#222"/><circle cx="82" cy="316" r="2" fill="#222"/></g>` : ``) +
     `<g><circle cx="70" cy="60" r="26" fill="#fff" stroke="#8b5a2b" stroke-width="3"/><line x1="70" y1="60" x2="70" y2="42" stroke="#222" stroke-width="2.5"/><line x1="70" y1="60" x2="${clkX}" y2="${clkY}" stroke="#222" stroke-width="2.5"/><circle cx="70" cy="60" r="2.5" fill="#222"/></g>` +
     (B ? `` : `<g><rect x="520" y="120" width="26" height="40" rx="4" fill="#2e9e44"/><path d="M528 120 q-4 -14 4 -18 M534 120 q4 -12 12 -14" stroke="#2e9e44" stroke-width="3" fill="none"/></g>`) +
-    `</svg>`;
+    filler(S, "dots") + `</svg>`;
 }
 
 /* ================= ADEGAN 9 — DANAU TENANG ================= */
@@ -459,7 +607,7 @@ function sceneLake(side) {
   const sunR = B ? 22 : 30;
   // pegunungan latar
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
-    skyLayer(side, S, { key: "lake", stops: [[0, "#8ecae6"], [0.6, "#cfeeff"], [1, "#e0fbfc"]], cel: "#ffd93b", celX: 80, celY: 55, celR: sunR, cloudN: 3, birdN: 3 }) +
+    skyLayer(side, S, { key: "lake", stops: [[0, "#8ecae6"], [0.6, "#cfeeff"], [1, "#e0fbfc"]], cel: "#ffd93b", celX: 80, celY: 55, celR: sunR, cloudN: 3, birdN: 3, kite: [480, 55, 0.8] }) +
     `<path d="M0 180 L90 90 L160 170 L240 70 L330 180 Z" fill="#6a994e"/>` +
     `<path d="M240 70 L262 100 L240 108 L218 100 Z" fill="#fff"/>` +
     `<path d="M90 90 L108 116 L90 122 L72 116 Z" fill="#fff"/>` +
@@ -496,7 +644,7 @@ function sceneFarm(side) {
   // lumbung
   const barn = `<g><path d="M60 200 L110 150 L160 200 Z" fill="#a4133c"/><rect x="60" y="200" width="100" height="80" fill="#c1440e"/><rect x="95" y="230" width="30" height="50" fill="${doorC}"/><path d="M95 230 L125 280 M125 230 L95 280" stroke="#6b4423" stroke-width="3"/><rect x="75" y="212" width="18" height="18" fill="${bwinC}"/><rect x="127" y="212" width="18" height="18" fill="#bde0fe"/></g>`;
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
-    skyLayer(side, S, { key: "farm", stops: [[0, "#7ec8f7"], [1, "#fff3c4"]], cel: "#ffd93b", celX: sunX, celY: 55, celR: 32, cloudN: 3, birdN: 3 }) +
+    skyLayer(side, S, { key: "farm", stops: [[0, "#7ec8f7"], [1, "#fff3c4"]], cel: "#ffd93b", celX: sunX, celY: 55, celR: 32, cloudN: 3, birdN: 3, kite: [180, 60, 0.9], balloon: [440, 60, 0.7] }) +
     `<path d="M0 230 Q140 200 280 225 T560 220 V360 H0 Z" fill="#8ac926"/>` +
     `<path d="M0 280 Q180 255 360 280 T560 275 V360 H0 Z" fill="#6a994e"/>` +
     `<path d="M0 320 Q200 300 400 322 T560 318 V360 H0 Z" fill="#588157"/>` +
@@ -524,7 +672,7 @@ function sceneStation(side) {
   const lampR = B ? 8 : 12;
   const clkY = B ? 48 : 66;
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
-    skyLayer(side, S, { key: "station", stops: [[0, "#a8e0ff"], [1, "#ffe8c2"]], cel: "#ffd93b", celX: 500, celY: 50, celR: 28, cloudN: 3, birdN: 2 }) +
+    skyLayer(side, S, { key: "station", stops: [[0, "#a8e0ff"], [1, "#ffe8c2"]], cel: "#ffd93b", celX: 500, celY: 50, celR: 28, cloudN: 3, birdN: 2, plane: [150, 55, 0.9] }) +
     `<rect x="0" y="120" width="560" height="90" fill="#e9ecef"/>` +
     `<rect x="0" y="120" width="560" height="10" fill="#adb5bd"/>` +
     `<g><rect x="200" y="60" width="160" height="60" fill="${signC}"/><text x="280" y="98" font-size="24" font-weight="900" text-anchor="middle" fill="#fff">STASIUN</text><text x="280" y="116" font-size="10" font-weight="700" text-anchor="middle" fill="#fff">SELISIH • PERON 2</text></g>` +
@@ -544,7 +692,7 @@ function sceneStation(side) {
     (B ? `` : `<g><ellipse cx="${pigeonX}" cy="262" rx="10" ry="7" fill="#6c757d"/><circle cx="${pigeonX + 9}" cy="256" r="5" fill="#6c757d"/><circle cx="${pigeonX + 11}" cy="255" r="1.5" fill="#222"/><path d="M${pigeonX + 14} 256 l5 1 -5 2 Z" fill="#ff9f1c"/></g>`) +
     `<g><circle cx="40" cy="60" r="22" fill="#fff" stroke="#8b5a2b" stroke-width="3"/><line x1="40" y1="60" x2="40" y2="44" stroke="#222" stroke-width="2.5"/><line x1="40" y1="60" x2="52" y2="${clkY}" stroke="#222" stroke-width="2.5"/><circle cx="40" cy="60" r="2" fill="#222"/></g>` +
     `<g><rect x="470" y="90" width="60" height="30" rx="4" fill="#fff" stroke="#8b5a2b" stroke-width="2"/><text x="500" y="110" font-size="13" font-weight="900" text-anchor="middle" fill="#2b2118">→ ${B ? 3 : 2}</text></g>` +
-    `</svg>`;
+    filler(S, "dots") + filler(S, "dots") + `</svg>`;
 }
 
 /* ================= ADEGAN 12 — KEBUN BUNGA ================= */
@@ -564,7 +712,7 @@ function sceneGarden(side) {
     }
   }
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
-    skyLayer(side, S, { key: "garden", stops: [[0, "#7ec8f7"], [1, "#e0fbfc"]], cel: "#ffd93b", celX: 90, celY: 55, celR: 32, cloudN: 3, birdN: 3 }) +
+    skyLayer(side, S, { key: "garden", stops: [[0, "#7ec8f7"], [1, "#e0fbfc"]], cel: "#ffd93b", celX: 90, celY: 55, celR: 32, cloudN: 3, birdN: 3, kite: [460, 60, 0.9], kite2: [380, 40, 0.7] }) +
     `<path d="M0 220 Q140 190 280 215 T560 210 V360 H0 Z" fill="#7ec850"/>` +
     `<path d="M0 250 Q180 230 360 250 T560 245 V360 H0 Z" fill="#5cb531"/>` +
     `<path d="M0 120 h560" stroke="#fff" stroke-width="4"/><path d="M0 132 h560" stroke="#fff" stroke-width="4"/>` +
@@ -654,7 +802,7 @@ function sceneOcean(side) {
     `<rect y="330" width="560" height="30" fill="#e8d8a8"/>` +
     `<g fill="#d9c27a"><circle cx="120" cy="340" r="4"/><circle cx="240" cy="345" r="4"/><circle cx="460" cy="342" r="4"/><circle cx="520" cy="348" r="3"/><circle cx="60" cy="348" r="3"/></g>` +
     `<g><path d="M150 340 q8 -10 16 0 q8 -10 16 0" stroke="${shellC}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M150 348 q8 6 16 0 q8 6 16 0" stroke="${shellC}" stroke-width="4" fill="none" stroke-linecap="round"/></g>` +
-    `</svg>`;
+    filler(S, "water") + filler(S, "water") + `</svg>`;
 }
 
 /* ================= ADEGAN 15 — KELAS SEKOLAH ================= */
@@ -689,7 +837,7 @@ function sceneClass(side) {
     `<g><circle cx="280" cy="240" r="8" fill="#fff"/><circle cx="280" cy="240" r="3" fill="#ffd93b"/><circle cx="320" cy="245" r="6" fill="#ff4d6d"/></g>` +
     `<g><rect x="200" y="150" width="16" height="16" rx="3" fill="#e63946"/><text x="208" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">A</text><rect x="220" y="150" width="16" height="16" rx="3" fill="#4361ee"/><text x="228" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">B</text><rect x="240" y="150" width="16" height="16" rx="3" fill="#2ec4b6"/><text x="248" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">C</text><rect x="260" y="150" width="16" height="16" rx="3" fill="#ff9f1c"/><text x="268" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">D</text><rect x="280" y="150" width="16" height="16" rx="3" fill="#b5179e"/><text x="288" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">E</text><rect x="300" y="150" width="16" height="16" rx="3" fill="#2e9e44"/><text x="308" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">F</text></g>` +
     `<g><circle cx="120" cy="240" r="5" fill="#ff4d6d"/><circle cx="340" cy="240" r="5" fill="#4361ee"/><circle cx="500" cy="250" r="5" fill="#ff9f1c"/><circle cx="40" cy="250" r="5" fill="#2ec4b6"/></g>` +
-    `</svg>`;
+    filler(S, "dots") + filler(S, "dots") + `</svg>`;
 }
 
 /* ================= ADEGAN 16 — KAFE ROTI ================= */
@@ -733,10 +881,178 @@ function sceneCafe(side) {
     `<g><rect x="320" y="172" width="90" height="6" fill="#8b5a2b"/><rect x="320" y="208" width="90" height="6" fill="#8b5a2b"/><rect x="330" y="150" width="20" height="22" rx="3" fill="#fff" stroke="#ccc" stroke-width="2"/><rect x="356" y="150" width="20" height="22" rx="3" fill="#ff9f1c" stroke="#ccc" stroke-width="2"/><rect x="382" y="150" width="20" height="22" rx="3" fill="#2ec4b6" stroke="#ccc" stroke-width="2"/><rect x="330" y="186" width="20" height="22" rx="3" fill="#b5179e" stroke="#ccc" stroke-width="2"/><rect x="356" y="186" width="20" height="22" rx="3" fill="#fff" stroke="#ccc" stroke-width="2"/><rect x="382" y="186" width="20" height="22" rx="3" fill="#ff4d6d" stroke="#ccc" stroke-width="2"/></g>` +
     `<g><circle cx="300" cy="60" r="14" fill="#b5179e" stroke="#fff" stroke-width="2"/><circle cx="300" cy="60" r="6" fill="#fff" opacity=".6"/><circle cx="340" cy="60" r="14" fill="#2ec4b6" stroke="#fff" stroke-width="2"/><circle cx="340" cy="60" r="6" fill="#fff" opacity=".6"/><circle cx="320" cy="95" r="10" fill="#ff9f1c" stroke="#fff" stroke-width="2"/></g>` +
     `<g><ellipse cx="360" cy="250" rx="12" ry="7" fill="#f4d58d"/><ellipse cx="380" cy="250" rx="14" ry="8" fill="#e8a87c"/><ellipse cx="402" cy="250" rx="14" ry="8" fill="#d9a05b"/></g>` +
-    `</svg>`;
+    filler(S, "dots") + filler(S, "dots") + `</svg>`;
 }
 
-/* ---------------- Data level (16 adegan) ---------------- */
+/* ================= ADEGAN 17 — TAMAN BERMAIN ================= */
+function scenePlayground(side) {
+  const B = side === "B";
+  const S = rng(seedOf("playground"));
+  const slideC = B ? "#2ec4b6" : "#e63946";
+  const ballX = B ? 470 : 420;
+  const sunR = B ? 24 : 34;
+  const cloudX = B ? 300 : 250;
+  const flowerS = B ? 1.6 : 1;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
+    skyLayer(side, S, { key: "play", stops: [[0, "#7ec8f7"], [1, "#fff3c4"]], cel: "#ffd93b", celX: 90, celY: 55, celR: sunR, cloudN: 2, birdN: 3 }) +
+    `<g fill="#fff" opacity="0.95"><ellipse cx="${cloudX}" cy="50" rx="42" ry="16"/><ellipse cx="${cloudX + 30}" cy="43" rx="28" ry="12"/><ellipse cx="${cloudX - 28}" cy="54" rx="24" ry="10"/></g>` +
+    (B ? `` : `<g transform="translate(480 60)"><path d="M0 -18 L14 0 L0 18 L-14 0 Z" fill="#e63946" stroke="#fff" stroke-width="2"/><path d="M0 -18 L14 0 L0 18 Z" fill="#ffd93b" opacity=".85"/><path d="M0 18 q-4 10 2 16 q-6 8 0 14" stroke="#8b5a2b" stroke-width="2" fill="none"/></g>`) +
+    `<path d="M0 230 Q140 200 280 225 T560 220 V360 H0 Z" fill="#8ac926"/>` +
+    `<path d="M0 280 Q180 255 360 280 T560 275 V360 H0 Z" fill="#6a994e"/>` +
+    `<ellipse cx="280" cy="345" rx="260" ry="12" fill="#000" opacity=".08"/>` +
+    `<g><rect x="90" y="150" width="10" height="90" fill="#8b5a2b"/><rect x="150" y="150" width="10" height="90" fill="#8b5a2b"/>` +
+    `<path d="M95 150 L155 150 L155 165 L95 165 Z" fill="#a67c52"/><rect x="100" y="140" width="50" height="12" rx="5" fill="${slideC}"/>` +
+    `<path d="M100 165 L60 230 L100 230 L140 165 Z" fill="${slideC}"/><path d="M100 165 L60 230 L100 230 Z" fill="#fff" opacity=".25"/>` +
+    `<path d="M60 230 h48" stroke="#fff" stroke-width="3"/><circle cx="125" cy="145" r="5" fill="#ffd93b"/></g>` +
+    (B ? `` : `<g><rect x="280" y="120" width="8" height="60" fill="#6b4423"/><rect x="330" y="120" width="8" height="60" fill="#6b4423"/>` +
+    `<rect x="272" y="112" width="74" height="10" rx="5" fill="#8b5a2b"/>` +
+    `<line x1="290" y1="122" x2="290" y2="168" stroke="#333" stroke-width="3"/><line x1="328" y1="122" x2="328" y2="168" stroke="#333" stroke-width="3"/>` +
+    `<rect x="278" y="168" width="60" height="10" rx="5" fill="#4361ee"/><circle cx="290" cy="162" r="4" fill="#fff"/><circle cx="326" cy="162" r="4" fill="#fff"/></g>`) +
+    `<g><circle cx="380" cy="260" r="10" fill="#8b5a2b"/><rect x="330" y="252" width="100" height="10" rx="5" fill="#ff9f1c" transform="rotate(-8 380 257)"/>` +
+    `<circle cx="345" cy="240" r="9" fill="#ff4d6d"/><circle cx="415" cy="272" r="9" fill="#4361ee"/></g>` +
+    `<g><rect x="170" y="300" width="120" height="40" rx="8" fill="#e8d8a8" stroke="#c9b078" stroke-width="3"/>` +
+    `<path d="M180 300 l10 -14 10 14 Z M210 300 l10 -14 10 14 Z M240 300 l10 -14 10 14 Z" fill="#d9a05b"/>` +
+    `<circle cx="200" cy="322" r="9" fill="#e63946"/><circle cx="230" cy="322" r="9" fill="#4361ee"/><circle cx="260" cy="322" r="9" fill="#ffd93b"/>` +
+    (B ? `` : `<g><circle cx="215" cy="312" r="8" fill="#ff8fa3"/><circle cx="212" cy="310" r="2" fill="#222"/><circle cx="218" cy="310" r="2" fill="#222"/><path d="M210 316 q5 4 10 0" stroke="#222" stroke-width="2" fill="none"/></g>`) + `</g>` +
+    `<g><circle cx="${ballX}" cy="300" r="22" fill="#fff" stroke="#ccc" stroke-width="2"/>` +
+    `<path d="M${ballX} 278 A22 22 0 0 1 ${ballX + 18} 290 L${ballX} 300 Z" fill="#e63946"/>` +
+    `<path d="M${ballX} 278 A22 22 0 0 0 ${ballX - 18} 290 L${ballX} 300 Z" fill="#4361ee"/>` +
+    `<path d="M${ballX - 18} 310 A22 22 0 0 0 ${ballX + 18} 310 L${ballX} 300 Z" fill="#ffd93b"/></g>` +
+    tree(520, 210, 1.1, "#2e9e44", "#37b24d", B ? null : "#ff6b6b") +
+    `<g transform="translate(60 330) scale(${flowerS})"><circle r="9" fill="#ff4d6d"/><circle cx="-8" cy="6" r="6" fill="#ff4d6d"/><circle cx="8" cy="6" r="6" fill="#ff4d6d"/><circle r="4" fill="#ffd93b"/></g>` +
+    flower(120, 335, "#fff") + flower(480, 340, "#b5179e") + flower(300, 345, "#ff9f1c") +
+    bush(30, 250, 1) + bush(540, 330, 0.9) + rock(240, 348, 0.9) +
+    butterfly(200, 110, "#b5179e", 0.9) + butterfly(430, 130, "#ff9f1c", 0.8) +
+    `<g stroke="#fff" stroke-width="3" opacity=".8"><path d="M0 245 h560 M0 255 h560"/></g>` +
+    `<g><line x1="30" y1="238" x2="30" y2="262" stroke="#8b5a2b" stroke-width="4"/><line x1="90" y1="238" x2="90" y2="262" stroke="#8b5a2b" stroke-width="4"/><line x1="480" y1="238" x2="480" y2="262" stroke="#8b5a2b" stroke-width="4"/></g>` +
+    filler(S, "grass") + `</svg>`;
+}
+
+/* ================= ADEGAN 18 — BANDARA ================= */
+function sceneAirport(side) {
+  const B = side === "B";
+  const S = rng(seedOf("airport"));
+  const towerC = B ? "#2ec4b6" : "#e63946";
+  const planeX = B ? 350 : 300;
+  const sunR = B ? 22 : 32;
+  const busC = B ? "#4361ee" : "#ff9f1c";
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
+    skyLayer(side, S, { key: "airport", stops: [[0, "#a8e0ff"], [1, "#ffe8c2"]], cel: "#ffd93b", celX: 520, celY: 55, celR: sunR, cloudN: 3, birdN: 2 }) +
+    (B ? `` : `<g fill="#fff" opacity="0.95"><ellipse cx="200" cy="45" rx="40" ry="14"/><ellipse cx="228" cy="38" rx="26" ry="11"/><ellipse cx="176" cy="49" rx="22" ry="10"/></g>`) +
+    `<g transform="translate(${planeX} 80)"><ellipse cx="0" cy="0" rx="30" ry="10" fill="#e63946"/><circle cx="20" cy="-3" r="4" fill="#bde0fe"/><circle cx="10" cy="-4" r="3" fill="#bde0fe"/><circle cx="0" cy="-4" r="3" fill="#bde0fe"/><path d="M-4 -7 L-16 -20 L-2 -9 Z" fill="#e63946"/><path d="M-24 -2 L-34 -13 L-20 -9 Z" fill="#e63946"/><circle cx="30" cy="0" r="2.5" fill="#ffd93b"/><circle cx="-34" cy="2" r="2" fill="#fff" opacity=".8"/></g>` +
+    `<g><rect x="70" y="120" width="40" height="140" fill="#c0c0c0" stroke="#888" stroke-width="2"/>` +
+    `<rect x="60" y="90" width="60" height="34" rx="8" fill="${towerC}"/><rect x="66" y="96" width="14" height="18" fill="#bde0fe"/><rect x="84" y="96" width="14" height="18" fill="#bde0fe"/><rect x="102" y="96" width="14" height="18" fill="#bde0fe"/>` +
+    `<circle cx="90" cy="${B ? 78 : 84}" r="${B ? 5 : 8}" fill="#e63946"/><circle cx="90" cy="84" r="12" fill="#e63946" opacity=".2"/>` +
+    `<rect x="76" y="130" width="28" height="20" fill="#fff" opacity=".5"/><rect x="76" y="160" width="28" height="20" fill="#fff" opacity=".4"/></g>` +
+    (B ? `` : `<g><rect x="120" y="60" width="8" height="60" fill="#8b5a2b"/><path d="M128 60 h34 l-6 16 h-28 Z" fill="#e63946"/><path d="M128 68 h28" stroke="#fff" stroke-width="2"/><circle cx="132" cy="64" r="2" fill="#ffd93b"/></g>`) +
+    `<g><rect x="180" y="180" width="220" height="80" rx="8" fill="#e9ecef" stroke="#adb5bd" stroke-width="3"/>` +
+    `<rect x="195" y="195" width="34" height="26" rx="4" fill="#bde0fe"/><rect x="240" y="195" width="34" height="26" rx="4" fill="#bde0fe"/>` +
+    (B ? `<rect x="285" y="195" width="34" height="26" rx="4" fill="#ff9f1c"/>` : `<rect x="285" y="195" width="34" height="26" rx="4" fill="#bde0fe"/>`) +
+    `<rect x="330" y="195" width="34" height="26" rx="4" fill="#bde0fe"/><text x="290" y="250" font-size="16" font-weight="900" text-anchor="middle" fill="#2b2118">TERMINAL 1</text></g>` +
+    `<rect y="260" width="560" height="100" fill="#5a5a5a"/>` +
+    `<line x1="0" y1="300" x2="560" y2="300" stroke="#ffd93b" stroke-width="4" stroke-dasharray="28 20"/>` +
+    `<line x1="0" y1="330" x2="560" y2="330" stroke="#fff" stroke-width="3" stroke-dasharray="20 16"/>` +
+    `<g transform="translate(350 305)"><rect x="-40" y="-14" width="80" height="20" rx="8" fill="${busC}"/><rect x="-32" y="-10" width="14" height="10" fill="#bde0fe"/><rect x="-12" y="-10" width="14" height="10" fill="#bde0fe"/><rect x="8" y="-10" width="14" height="10" fill="#bde0fe"/><circle cx="-22" cy="8" r="7" fill="#222"/><circle cx="22" cy="8" r="7" fill="#222"/><circle cx="36" cy="-6" r="4" fill="#ffd93b"/></g>` +
+    (B ? `` : `<g><rect x="100" y="292" width="34" height="22" rx="4" fill="#4361ee"/><rect x="108" y="284" width="18" height="10" rx="3" fill="#4361ee"/><circle cx="104" cy="316" r="4" fill="#222"/><circle cx="130" cy="316" r="4" fill="#222"/></g>`) +
+    (B ? `<g><rect x="180" y="300" width="30" height="20" rx="4" fill="#e63946"/><rect x="187" y="293" width="16" height="9" rx="3" fill="#e63946"/><circle cx="184" cy="322" r="4" fill="#222"/><circle cx="204" cy="322" r="4" fill="#222"/></g>` : ``) +
+    `<g><circle cx="470" cy="290" r="8" fill="#ff9f1c"/><rect x="464" y="298" width="12" height="16" fill="#4361ee"/><circle cx="474" cy="288" r="2" fill="#222"/></g>` + (B ? `` : `<g><circle cx="520" cy="300" r="8" fill="#ff4d6d"/><rect x="514" y="308" width="12" height="14" fill="#2ec4b6"/></g>`) +
+    filler(S, "dots") + filler(S, "dots") + filler(S, "dots") + `</svg>`;
+}
+
+/* ================= ADEGAN 19 — KEBUN BINATANG ================= */
+function sceneZoo(side) {
+  const B = side === "B";
+  const S = rng(seedOf("zoo"));
+  const spotC = B ? "#4361ee" : "#8b5a2b";
+  const earR = B ? 10 : 18;
+  const balC = B ? "#2ec4b6" : "#e63946";
+  const signC = B ? "#ff9f1c" : "#2e5e3f";
+  const sunX = B ? 430 : 470;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
+    skyLayer(side, S, { key: "zoo", stops: [[0, "#7ec8f7"], [1, "#fff3c4"]], cel: "#ffd93b", celX: sunX, celY: 55, celR: 30, cloudN: 3, birdN: 3, balloon: [90, 60, 0.7], balloonC1: balC }) +
+    `<path d="M0 220 Q140 195 280 215 T560 210 V360 H0 Z" fill="#8ac926"/>` +
+    `<path d="M0 270 Q180 250 360 270 T560 265 V360 H0 Z" fill="#6a994e"/>` +
+    `<g><ellipse cx="140" cy="180" rx="30" ry="20" fill="#ffd93b"/><circle cx="168" cy="160" r="14" fill="#ffd93b"/><path d="M162 150 l-4 -10 M170 150 l4 -10" stroke="#8b5a2b" stroke-width="3" stroke-linecap="round"/><circle cx="174" cy="158" r="2" fill="#222"/><path d="M138 150 q-6 -18 4 -26" stroke="#8b5a2b" stroke-width="10" fill="none" stroke-linecap="round"/>` +
+    `<circle cx="130" cy="170" r="5" fill="${spotC}"/><circle cx="148" cy="182" r="6" fill="${spotC}"/><circle cx="120" cy="186" r="4" fill="${spotC}"/><circle cx="160" cy="176" r="4" fill="${spotC}"/>` +
+    `<rect x="118" y="196" width="8" height="34" fill="#ffd93b"/><rect x="150" y="196" width="8" height="34" fill="#ffd93b"/></g>` +
+    (B ? `` : `<g><ellipse cx="300" cy="150" rx="16" ry="13" fill="#8b5a2b"/><circle cx="316" cy="140" r="10" fill="#8b5a2b"/><circle cx="320" cy="138" r="2" fill="#222"/><path d="M312 132 l-4 -8 M320 132 l4 -8" stroke="#8b5a2b" stroke-width="3" stroke-linecap="round"/><path d="M286 146 q-8 6 -4 14 M314 158 q4 8 10 6" stroke="#8b5a2b" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="318" cy="144" r="5" fill="#d9b48a"/></g>`) +
+    `<g><ellipse cx="420" cy="280" rx="40" ry="26" fill="#9c9c9c"/><circle cx="458" cy="262" r="18" fill="#9c9c9c"/><circle cx="448" cy="252" r="${earR}" fill="#bdbdbd"/><circle cx="466" cy="258" r="2" fill="#222"/><path d="M458 262 q-10 4 -14 -2" stroke="#777" stroke-width="3" fill="none"/><path d="M448 240 q-12 -8 -6 -16" stroke="#9c9c9c" stroke-width="8" fill="none" stroke-linecap="round"/><rect x="392" y="300" width="10" height="26" fill="#9c9c9c"/><rect x="436" y="300" width="10" height="26" fill="#9c9c9c"/><path d="M420 300 q10 8 20 0" stroke="#777" stroke-width="2" fill="none"/></g>` +
+    (B ? `<g><ellipse cx="520" cy="320" rx="18" ry="14" fill="#fff"/><circle cx="534" cy="310" r="11" fill="#fff"/><circle cx="530" cy="308" r="2" fill="#222"/><circle cx="538" cy="308" r="2" fill="#222"/><circle cx="526" cy="316" r="4" fill="#222"/><circle cx="542" cy="316" r="4" fill="#222"/></g>` : ``) +
+    tree(60, 200, 1.1, "#2e9e44", "#37b24d", B ? null : "#ff6b6b") +
+    `<g><ellipse cx="250" cy="305" rx="60" ry="12" fill="#4aa8dd"/><ellipse cx="250" cy="303" rx="44" ry="8" fill="#7cc4ea"/>` +
+    (B ? `<g><ellipse cx="250" cy="300" rx="10" ry="6" fill="#ff9f1c"/><path d="M258 300 L266 296 L266 304 Z" fill="#ff9f1c"/><circle cx="244" cy="298" r="1.5" fill="#222"/></g>` : ``) +
+    `<path d="M220 303 q10 -5 20 0 M260 305 q10 -5 20 0" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/></g>` +
+    `<g><rect x="330" y="200" width="10" height="44" fill="#8b5a2b"/><rect x="312" y="166" width="46" height="34" rx="6" fill="${signC}"/><text x="335" y="188" font-size="13" font-weight="900" text-anchor="middle" fill="#fff">ZOO</text></g>` +
+    `<g stroke="#fff" stroke-width="3" opacity=".85"><path d="M0 232 h560 M0 242 h560"/></g>` +
+    `<g><line x1="40" y1="226" x2="40" y2="250" stroke="#8b5a2b" stroke-width="4"/><line x1="140" y1="226" x2="140" y2="250" stroke="#8b5a2b" stroke-width="4"/><line x1="240" y1="226" x2="240" y2="250" stroke="#8b5a2b" stroke-width="4"/><line x1="340" y1="226" x2="340" y2="250" stroke="#8b5a2b" stroke-width="4"/>` + (B ? `` : `<line x1="200" y1="226" x2="200" y2="250" stroke="#8b5a2b" stroke-width="4"/>`) + `<line x1="440" y1="226" x2="440" y2="250" stroke="#8b5a2b" stroke-width="4"/><line x1="530" y1="226" x2="530" y2="250" stroke="#8b5a2b" stroke-width="4"/></g>` +
+    bush(180, 330, 1) + bush(480, 335, 0.9) + rock(320, 345, 0.9) +
+    flower(90, 335, "#ff4d6d") + flower(360, 340, "#fff") + flower(500, 300, "#ff9f1c") +
+    butterfly(240, 120, "#ff9f1c", 0.9) + butterfly(380, 100, "#b5179e", 0.8) +
+    filler(S, "grass") + `</svg>`;
+}
+
+/* ================= ADEGAN 20 — TOKO MAINAN ================= */
+function sceneToy(side) {
+  const B = side === "B";
+  const S = rng(seedOf("toy"));
+  const robotC = B ? "#2ec4b6" : "#e63946";
+  const trainX = B ? 250 : 200;
+  const blockC = B ? "#b5179e" : "#ff9f1c";
+  const lampS = B ? 0.7 : 1.1;
+  const rugC = B ? "#4361ee" : "#e63946";
+  const winR = B ? 12 : 20;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
+    `<rect width="560" height="360" fill="#fff3e0"/>` +
+    `<rect y="280" width="560" height="80" fill="#d9a05b"/>` +
+    `<g><rect x="40" y="40" width="120" height="70" fill="#bde0fe" stroke="#8b5a2b" stroke-width="5"/><circle cx="80" cy="65" r="${winR}" fill="#ffd93b"/><circle cx="78" cy="63" r="2" fill="#333"/><circle cx="86" cy="63" r="2" fill="#333"/><path d="M78 70 q4 3 8 0" stroke="#333" stroke-width="2" fill="none"/><path d="M60 100 Q100 80 140 100" stroke="#7ec850" stroke-width="4" fill="none"/></g>` +
+    `<g><rect x="200" y="60" width="160" height="40" rx="8" fill="#2e5e3f"/><text x="280" y="86" font-size="18" font-weight="900" text-anchor="middle" fill="#fff">TOKO MAINAN</text></g>` +
+    `<g transform="translate(350 60) scale(${lampS})"><circle cx="0" cy="0" r="14" fill="#ffd93b"/><path d="M0 14 v12 M-12 26 h24" stroke="#333" stroke-width="3"/><circle cx="0" cy="0" r="18" fill="#ffd93b" opacity=".2"/></g>` +
+    `<g><rect x="40" y="140" width="480" height="8" fill="#8b5a2b"/><rect x="40" y="220" width="480" height="8" fill="#8b5a2b"/>` +
+    (B ? `` : `<g><ellipse cx="120" cy="128" rx="22" ry="18" fill="#8b5a2b"/><circle cx="120" cy="100" r="14" fill="#8b5a2b"/><circle cx="114" cy="96" r="3" fill="#222"/><circle cx="126" cy="96" r="3" fill="#222"/><circle cx="112" cy="86" r="5" fill="#8b5a2b"/><circle cx="128" cy="86" r="5" fill="#8b5a2b"/><path d="M114 106 q6 4 12 0" stroke="#222" stroke-width="2" fill="none"/><circle cx="120" cy="124" r="5" fill="#e63946"/></g>`) +
+    `<g><rect x="280" y="100" width="40" height="40" rx="6" fill="${robotC}"/><rect x="288" y="84" width="24" height="16" rx="4" fill="${robotC}"/><circle cx="296" cy="92" r="3" fill="#fff"/><circle cx="304" cy="92" r="3" fill="#fff"/><path d="M292 100 h16" stroke="#fff" stroke-width="2"/><rect x="274" y="108" width="8" height="20" fill="${robotC}"/><rect x="318" y="108" width="8" height="20" fill="${robotC}"/><circle cx="300" cy="120" r="5" fill="#ffd93b"/></g>` +
+    (B ? `<g><ellipse cx="450" cy="126" rx="18" ry="22" fill="#ff8fa3"/><circle cx="450" cy="100" r="13" fill="#ff8fa3"/><circle cx="445" cy="98" r="2" fill="#222"/><circle cx="455" cy="98" r="2" fill="#222"/><path d="M444 106 q6 4 12 0" stroke="#222" stroke-width="2" fill="none"/><path d="M438 88 q-4 -8 2 -10 M462 88 q4 -8 -2 -10" stroke="#ff8fa3" stroke-width="3" fill="none" stroke-linecap="round"/></g>` : ``) +
+    `<g><rect x="60" y="180" width="30" height="30" rx="4" fill="#e63946"/><text x="75" y="200" font-size="16" font-weight="900" text-anchor="middle" fill="#fff">A</text><rect x="95" y="180" width="30" height="30" rx="4" fill="#4361ee"/><text x="110" y="200" font-size="16" font-weight="900" text-anchor="middle" fill="#fff">B</text><rect x="130" y="180" width="30" height="30" rx="4" fill="${blockC}"/><text x="145" y="200" font-size="16" font-weight="900" text-anchor="middle" fill="#fff">C</text><rect x="165" y="180" width="30" height="30" rx="4" fill="#2ec4b6"/><text x="180" y="200" font-size="16" font-weight="900" text-anchor="middle" fill="#fff">D</text></g>` +
+    (B ? `` : `<g transform="translate(500 80)"><path d="M0 -16 L12 0 L0 16 L-12 0 Z" fill="#e63946" stroke="#fff" stroke-width="2"/><path d="M0 16 q-4 8 2 12" stroke="#8b5a2b" stroke-width="2" fill="none"/></g>`) +
+    `<g><ellipse cx="280" cy="330" rx="120" ry="20" fill="${rugC}"/><ellipse cx="280" cy="330" rx="90" ry="14" fill="#fff" opacity=".5"/><ellipse cx="280" cy="330" rx="60" ry="9" fill="${rugC}"/></g>` +
+    `<g transform="translate(${trainX} 300)"><rect x="-30" y="-14" width="60" height="18" rx="6" fill="#4361ee"/><rect x="-20" y="-26" width="20" height="12" rx="4" fill="#4361ee"/><rect x="6" y="-26" width="20" height="12" rx="4" fill="#ff9f1c"/><circle cx="-18" cy="6" r="6" fill="#222"/><circle cx="18" cy="6" r="6" fill="#222"/><circle cx="30" cy="-6" r="3" fill="#ffd93b"/></g>` +
+    (B ? `` : `<g><circle cx="480" cy="300" r="16" fill="#ff4d6d"/><path d="M480 284 A16 16 0 0 1 494 292 L480 300 Z" fill="#fff"/><path d="M480 284 A16 16 0 0 0 466 292 L480 300 Z" fill="#ffd93b"/></g>`) +
+    `<g><circle cx="90" cy="300" r="12" fill="#b5179e"/><circle cx="90" cy="300" r="5" fill="#fff"/><circle cx="130" cy="305" r="10" fill="#2ec4b6"/><circle cx="130" cy="305" r="4" fill="#fff"/></g>` +
+    `<g><rect x="400" y="250" width="70" height="30" rx="6" fill="#fff" stroke="#ccc" stroke-width="2"/><circle cx="420" cy="265" r="7" fill="#ff9f1c"/><circle cx="445" cy="265" r="7" fill="#4361ee"/></g>` +
+    filler(S, "dots") + filler(S, "dots") + filler(S, "dots") + `</svg>`;
+}
+
+/* ================= ADEGAN 21 — FESTIVAL LAMPION ================= */
+function sceneFestival(side) {
+  const B = side === "B";
+  const S = rng(seedOf("festival"));
+  const lanC = B ? "#4361ee" : "#e63946";
+  const moonR = B ? 20 : 30;
+  const stallX = B ? 300 : 300;
+  const treeS = B ? 0.7 : 1.1;
+  const foodC = B ? "#2ec4b6" : "#ff9f1c";
+  const flagX = B ? 390 : 350;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
+    skyLayer(side, S, { key: "fest", stops: [[0, "#0d1b3e"], [0.6, "#3a2b5c"], [1, "#6d28d9"]], moon: true, celX: 80, celY: 55, celR: moonR, cloudN: 1, birdN: 0, stars: true }) +
+    (B ? `` : `<g transform="translate(450 70)"><circle cx="0" cy="0" r="6" fill="#ffd93b"/><path d="M0 6 L-8 22 L-3 20 L0 28 L3 20 L8 22 Z" fill="#ff9f1c"/><path d="M-6 -2 L-14 -8 M6 -2 L14 -8 M-6 2 L-14 6 M6 2 L14 6" stroke="#ffd93b" stroke-width="2" stroke-linecap="round"/></g>`) +
+    (B ? `<g transform="translate(250 50)"><circle cx="0" cy="0" r="5" fill="#fff"/><path d="M0 5 L-7 18 L-2 16 L0 24 L2 16 L7 18 Z" fill="#ffd93b"/></g>` : ``) +
+    `<g><path d="M0 200 Q140 170 280 195 T560 190 V360 H0 Z" fill="#1b4332"/>` +
+    `<path d="M0 260 Q180 240 360 262 T560 258 V360 H0 Z" fill="#14301f"/></g>` +
+    `<g><rect x="60" y="180" width="440" height="8" rx="4" fill="#8b5a2b"/>` +
+    [110, 190, 270, 350, 430].map((x) => `<g><line x1="${x}" y1="188" x2="${x}" y2="196" stroke="#8b5a2b" stroke-width="2"/><ellipse cx="${x}" cy="208" rx="16" ry="20" fill="${x === 110 ? lanC : (x === 400 ? "#ff9f1c" : "#e63946")}"/><ellipse cx="${x}" cy="208" rx="8" ry="12" fill="#ffd93b" opacity=".7"/><path d="M${x - 6} 190 h12 M${x - 6} 226 h12" stroke="#ffd93b" stroke-width="3"/></g>`).join("") +
+    (B ? `` : `<g><line x1="400" y1="188" x2="400" y2="196" stroke="#8b5a2b" stroke-width="2"/><ellipse cx="400" cy="208" rx="16" ry="20" fill="#ff9f1c"/><ellipse cx="400" cy="208" rx="8" ry="12" fill="#ffd93b" opacity=".7"/></g>`) + `</g>` +
+    `<g><rect x="240" y="280" width="120" height="60" fill="#8b5a2b"/><path d="M232 280 h136 l-10 -24 h-116 Z" fill="#ff9f1c"/><rect x="260" y="300" width="80" height="20" rx="4" fill="#fff"/><text x="300" y="314" font-size="11" font-weight="900" text-anchor="middle" fill="#c1440e">SATE • ES</text>` +
+    (B ? `` : `<g><circle cx="270" cy="290" r="7" fill="${foodC}"/><circle cx="290" cy="290" r="7" fill="${foodC}"/><circle cx="310" cy="290" r="7" fill="${foodC}"/></g>`) + `</g>` +
+    `<g><path d="M${flagX} 180 v-50" stroke="#8b5a2b" stroke-width="4"/><path d="M${flagX} 130 h36 l-8 10 8 10 h-36 Z" fill="#2ec4b6"/><circle cx="${flagX + 10}" cy="140" r="4" fill="#ffd93b"/></g>` +
+    `<g><ellipse cx="150" cy="320" rx="30" ry="18" fill="#4aa8dd"/><ellipse cx="150" cy="318" rx="20" ry="10" fill="#7cc4ea"/>` +
+    (B ? `` : `<path d="M130 318 q10 -6 20 0 M140 322 q10 -5 20 0" stroke="#ffd93b" stroke-width="2" fill="none"/>`) + `</g>` +
+    (B ? `` : `<g><circle cx="500" cy="300" r="14" fill="#ff4d6d"/><circle cx="500" cy="282" r="10" fill="#ff4d6d"/><circle cx="496" cy="280" r="2" fill="#222"/><circle cx="504" cy="280" r="2" fill="#222"/><path d="M492 270 l-4 -8 M508 270 l4 -8" stroke="#ff4d6d" stroke-width="3" stroke-linecap="round"/></g>`) +
+    `<g transform="translate(520 220) scale(${treeS})"><rect x="-4" y="-14" width="8" height="16" fill="#6b4423"/><path d="M0 -70 L-22 -20 L22 -20 Z" fill="#1b7a3d"/><path d="M0 -52 L-28 -8 L28 -8 Z" fill="#228b45"/><path d="M0 -70 L-12 -48 L12 -48 Z" fill="#fff" opacity=".7"/></g>` +
+    `<g fill="#ffd93b"><circle cx="200" cy="240" r="3"/><circle cx="230" cy="250" r="2.5"/><circle cx="420" cy="240" r="3"/><circle cx="460" cy="260" r="2.5"/><circle cx="60" cy="250" r="3"/></g>` +
+    `<g><circle cx="90" cy="330" r="5" fill="#ffd93b"/><circle cx="200" cy="340" r="4" fill="#fff"/><circle cx="330" cy="335" r="5" fill="#ffd93b"/><circle cx="450" cy="340" r="4" fill="#fff"/></g>` +
+    filler(S, "dots") + filler(S, "dots") + `</svg>`;
+}
+
+/* ---------------- Data level (21 adegan) ---------------- */
 const LEVELS = [
   { name: "Taman Pagi", intro: "Temukan 8 perbedaan di taman pagi ini.", time: 150, scene: scenePark, diffs: [
     { id: "sun", x: 90, y: 60, r: 40, type: "warna", label: "Matahari berubah warna" },
@@ -921,6 +1237,66 @@ const LEVELS = [
     { id: "lamp", x: 260, y: 201, r: 20, type: "warna", label: "Lampu mesin kopi berubah" },
     { id: "wcloud", x: 450, y: 70, r: 28, type: "tambah", label: "Awan muncul di jendela" },
   ]},
+  { name: "Taman Bermain", intro: "Temukan 10 perbedaan di taman bermain ini.", time: 180, scene: scenePlayground, diffs: [
+    { id: "slide", x: 110, y: 195, r: 36, type: "warna", label: "Perosotan berubah warna" },
+    { id: "swing", x: 305, y: 145, r: 34, type: "hilang", label: "Ayunan hilang" },
+    { id: "ball", x: 420, y: 300, r: 30, type: "pindah", label: "Bola bergeser" },
+    { id: "kite", x: 480, y: 60, r: 28, type: "hilang", label: "Layang-layang hilang" },
+    { id: "sun", x: 90, y: 55, r: 40, type: "ukuran", label: "Matahari mengecil" },
+    { id: "cat", x: 215, y: 312, r: 26, type: "tambah", label: "Kucing muncul di bak pasir" },
+    { id: "fruit", x: 520, y: 165, r: 28, type: "hilang", label: "Buah di pohon hilang" },
+    { id: "seesaw", x: 380, y: 260, r: 34, type: "warna", label: "Jungkat-jungkit berubah warna" },
+    { id: "cloud", x: 275, y: 48, r: 40, type: "pindah", label: "Awan bergeser" },
+    { id: "flower", x: 60, y: 330, r: 24, type: "ukuran", label: "Bunga membesar" },
+  ]},
+  { name: "Bandara", intro: "Temukan 10 perbedaan di bandara ini.", time: 180, scene: sceneAirport, diffs: [
+    { id: "tower", x: 90, y: 107, r: 34, type: "warna", label: "Menara kontrol berubah warna" },
+    { id: "plane", x: 300, y: 80, r: 40, type: "pindah", label: "Pesawat bergeser" },
+    { id: "flag", x: 140, y: 68, r: 24, type: "hilang", label: "Bendera hilang" },
+    { id: "luggage", x: 195, y: 310, r: 26, type: "tambah", label: "Koper merah muncul" },
+    { id: "sun", x: 520, y: 55, r: 34, type: "ukuran", label: "Matahari mengecil" },
+    { id: "bus", x: 350, y: 305, r: 40, type: "warna", label: "Bus berubah warna" },
+    { id: "suitcase", x: 117, y: 300, r: 26, type: "hilang", label: "Koper biru hilang" },
+    { id: "cloud", x: 200, y: 45, r: 38, type: "hilang", label: "Awan hilang" },
+    { id: "twin", x: 302, y: 208, r: 26, type: "tambah", label: "Jendela terminal muncul" },
+    { id: "person", x: 520, y: 300, r: 24, type: "hilang", label: "Penumpang hilang" },
+  ]},
+  { name: "Kebun Binatang", intro: "Temukan 10 perbedaan di kebun binatang ini.", time: 180, scene: sceneZoo, diffs: [
+    { id: "spots", x: 140, y: 180, r: 36, type: "warna", label: "Bercak jerapah berubah warna" },
+    { id: "monkey", x: 300, y: 150, r: 30, type: "hilang", label: "Monyet hilang" },
+    { id: "ear", x: 448, y: 255, r: 30, type: "ukuran", label: "Telinga gajah mengecil" },
+    { id: "panda", x: 520, y: 320, r: 26, type: "tambah", label: "Panda muncul" },
+    { id: "balloon", x: 90, y: 60, r: 28, type: "warna", label: "Balon udara berubah warna" },
+    { id: "fish", x: 250, y: 300, r: 26, type: "tambah", label: "Ikan muncul di kolam" },
+    { id: "fruit", x: 60, y: 170, r: 28, type: "hilang", label: "Buah di pohon hilang" },
+    { id: "sun", x: 470, y: 55, r: 36, type: "pindah", label: "Matahari bergeser" },
+    { id: "post", x: 200, y: 240, r: 20, type: "hilang", label: "Tiang pagar hilang" },
+    { id: "sign", x: 335, y: 183, r: 30, type: "warna", label: "Papan ZOO berubah warna" },
+  ]},
+  { name: "Toko Mainan", intro: "Temukan 10 perbedaan di toko mainan ini.", time: 180, scene: sceneToy, diffs: [
+    { id: "teddy", x: 120, y: 115, r: 30, type: "hilang", label: "Boneka beruang hilang" },
+    { id: "robot", x: 300, y: 110, r: 30, type: "warna", label: "Robot berubah warna" },
+    { id: "train", x: 200, y: 300, r: 36, type: "pindah", label: "Kereta mainan bergeser" },
+    { id: "doll", x: 450, y: 115, r: 26, type: "tambah", label: "Boneka muncul" },
+    { id: "block", x: 145, y: 195, r: 28, type: "warna", label: "Balok huruf berubah warna" },
+    { id: "kite", x: 500, y: 80, r: 24, type: "hilang", label: "Layang-layang di dinding hilang" },
+    { id: "lamp", x: 350, y: 60, r: 26, type: "ukuran", label: "Lampu mengecil" },
+    { id: "rug", x: 280, y: 330, r: 36, type: "warna", label: "Karpet berubah warna" },
+    { id: "ball", x: 480, y: 300, r: 24, type: "hilang", label: "Bola merah muda hilang" },
+    { id: "sun", x: 80, y: 65, r: 30, type: "ukuran", label: "Matahari di jendela mengecil" },
+  ]},
+  { name: "Festival Lampion", intro: "Temukan 10 perbedaan di festival lampion ini.", time: 180, scene: sceneFestival, diffs: [
+    { id: "lantern", x: 110, y: 208, r: 28, type: "warna", label: "Lampion berubah warna" },
+    { id: "firework", x: 450, y: 70, r: 30, type: "hilang", label: "Kembang api hilang" },
+    { id: "moon", x: 80, y: 55, r: 36, type: "ukuran", label: "Bulan mengecil" },
+    { id: "food", x: 290, y: 290, r: 28, type: "warna", label: "Makanan di stan berubah warna" },
+    { id: "lantern2", x: 400, y: 208, r: 26, type: "hilang", label: "Lampion kuning hilang" },
+    { id: "star", x: 250, y: 50, r: 24, type: "tambah", label: "Bintang muncul" },
+    { id: "tree", x: 520, y: 220, r: 36, type: "ukuran", label: "Pohon pinus mengecil" },
+    { id: "flag", x: 368, y: 155, r: 30, type: "pindah", label: "Bendera bergeser" },
+    { id: "pond", x: 150, y: 318, r: 26, type: "hilang", label: "Pantulan di kolam hilang" },
+    { id: "person", x: 500, y: 295, r: 26, type: "hilang", label: "Penonton hilang" },
+  ]},
 ];
 const TOTAL_DIFFS = LEVELS.reduce((n, L) => n + L.diffs.length, 0);
 
@@ -929,7 +1305,21 @@ const state = {
   level: 0, found: new Set(), score: 0, misses: 0, hintsLeft: 3,
   timeLeft: 150, timer: null, phase: "cover", stars: [], shot: false,
   lantern: false, lanternPos: { x: 280, y: 180 },
+  mode: "normal", streak: 0, bestStreak: 0,
+  collection: {}, badges: {}, mascotPose: "idle",
 };
+
+function collectionCount() {
+  return Object.values(state.collection).reduce((n, arr) => n + arr.length, 0);
+}
+function collectDiff(li, d) {
+  if (!state.collection[li]) state.collection[li] = [];
+  if (!state.collection[li].includes(d.id)) state.collection[li].push(d.id);
+}
+/* Mode Kilat: 60 detik/adegan, streak beruntun melipatgandakan skor. */
+function kilatMult() {
+  return Math.min(3, 1 + 0.25 * Math.max(0, state.streak - 1));
+}
 
 const $ = (id) => document.getElementById(id);
 const level = () => LEVELS[state.level];
@@ -956,11 +1346,16 @@ function render() {
   }
   $("svg-a").innerHTML = a;
   $("svg-b").innerHTML = b;
-  $("chip-level").textContent = `LEVEL ${state.level + 1}/${LEVELS.length}`;
+  $("chip-level").textContent = `ADEGAN ${state.level + 1}/${LEVELS.length}`;
   $("chip-time").textContent = `⏱ ${fmtTime(Math.max(0, state.timeLeft))}`;
   $("chip-time").classList.toggle("low", state.timeLeft <= 15 && state.phase === "play");
   $("chip-score").textContent = `SKOR ${state.score}`;
-  $("chip-found").textContent = L.diffs.map((d) => (state.found.has(d.id) ? "●" : "○")).join("");
+  $("chip-found").textContent = `${state.found.size}/${L.diffs.length}`;
+  const streakEl = $("chip-streak");
+  streakEl.textContent = `🔥 ×${kilatMult().toFixed(2).replace(/\.?0+$/, "")} • ${state.streak} streak`;
+  streakEl.classList.toggle("on", state.mode === "kilat");
+  $("btn-gallery").textContent = `🃏 KOLEKSI ${collectionCount()}/${TOTAL_DIFFS}`;
+  $("mascot-hud").innerHTML = mascotSVG(state.mascotPose);
   $("btn-hint").textContent = `💡 HINT (${state.hintsLeft})`;
   $("btn-hint").disabled = state.hintsLeft <= 0 || state.phase !== "play";
   $("btn-lantern").textContent = state.lantern ? "🔦 LENTERA ✓" : "🔦 LENTERA";
@@ -972,12 +1367,17 @@ function render() {
 
 function setMsg(t) { $("msg").textContent = t; }
 
-function showCard(title, sub, stars, scoreText, btnText, onBtn) {
+function showCard(title, sub, stars, scoreText, btnText, onBtn, big, pose) {
   $("card-title").textContent = title;
   $("card-sub").textContent = sub;
+  $("card-big").innerHTML = big || "";
   $("card-stars").textContent = stars || "";
   $("card-score").textContent = scoreText || "";
   $("card-btn").textContent = btnText;
+  const mc = $("mascot-card");
+  mc.innerHTML = mascotSVG(pose || "idle");
+  mc.classList.toggle("celebrate", pose === "celebrate");
+  mc.classList.toggle("hinting", pose === "hint");
   $("overlay").classList.remove("hidden");
   $("card-btn").onclick = () => { $("overlay").classList.add("hidden"); onBtn && onBtn(); };
 }
@@ -989,9 +1389,11 @@ function startLevel(i) {
   state.found = new Set();
   state.misses = 0;
   state.hintsLeft = 3;
-  state.timeLeft = LEVELS[i].time;
+  state.streak = 0;
+  state.mascotPose = "idle";
+  state.timeLeft = state.mode === "kilat" ? 60 : LEVELS[i].time;
   state.phase = "play";
-  setMsg(LEVELS[i].intro);
+  setMsg(LEVELS[i].intro + (state.mode === "kilat" ? " ⚡ Mode Kilat: 60 detik! Streak melipatgandakan skor." : ""));
   render();
   stopTimer();
   state.timer = setInterval(() => {
@@ -999,6 +1401,15 @@ function startLevel(i) {
     if (state.timeLeft <= 0) { state.timeLeft = 0; render(); levelTimeout(); return; }
     render();
   }, 1000);
+}
+/* Mode Kilat: nyala/mati; menyalakan = mulai ulang adegan dengan 60 detik. */
+function setKilat(on) {
+  state.mode = on ? "kilat" : "normal";
+  $("btn-kilat").textContent = state.mode === "kilat" ? "⚡ KILAT ✓" : "⚡ KILAT";
+  $("btn-kilat").classList.toggle("on", state.mode === "kilat");
+  if (state.phase === "play" || state.phase === "cover" || state.phase === "leveldone") startLevel(state.level);
+  render();
+  return state.mode;
 }
 
 function starsFor() {
@@ -1010,19 +1421,24 @@ function starsFor() {
 function levelComplete() {
   stopTimer();
   state.phase = "leveldone";
-  const bonus = state.timeLeft * 5;
+  const bonus = state.timeLeft * (state.mode === "kilat" ? 10 : 5);
   state.score += bonus;
   const s = starsFor();
   state.stars[state.level] = s;
+  if (state.misses === 0 && s === 3) state.badges[state.level] = true;
+  state.mascotPose = "celebrate";
   render();
   const last = state.level === LEVELS.length - 1;
+  const badgeTxt = state.badges[state.level] ? " 🏅 Lencana Sempurna!" : "";
   showCard(
     last ? "SEMUA LEVEL SELESAI!" : `Level ${state.level + 1} Selesai!`,
-    last ? `Kamu menemukan semua ${TOTAL_DIFFS} perbedaan di ${LEVELS.length} adegan.` : `${level().name} — semua ${level().diffs.length} perbedaan ketemu. Bonus waktu +${bonus}.`,
+    last ? `Kamu menemukan semua ${TOTAL_DIFFS} perbedaan di ${LEVELS.length} adegan.` : `${level().name} — semua ${level().diffs.length} perbedaan ketemu. Bonus waktu +${bonus}.${badgeTxt}`,
     "★".repeat(s) + "☆".repeat(3 - s),
-    `Skor total: ${state.score}`,
+    `Skor total: ${state.score} • Koleksi: ${collectionCount()}/${TOTAL_DIFFS}`,
     last ? "MAIN LAGI" : "LEVEL BERIKUTNYA",
     () => { if (last) { state.score = 0; state.stars = []; startLevel(0); } else startLevel(state.level + 1); },
+    last ? `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>${collectionCount()}</b> KARTU` : "",
+    "celebrate",
   );
 }
 
@@ -1045,14 +1461,19 @@ function clickAt(x, y, panelEl) {
     const dx = x - d.x, dy = y - d.y;
     if (dx * dx + dy * dy <= (d.r + 8) * (d.r + 8)) {
       state.found.add(d.id);
-      state.score += 100;
-      setMsg(`Ketemu! ${d.label} (${state.found.size}/${L.diffs.length})`);
+      collectDiff(state.level, d);
+      state.streak += 1;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      const pts = state.mode === "kilat" ? Math.round(100 * kilatMult()) : 100;
+      state.score += pts;
+      setMsg(`Ketemu! ${d.label} (${state.found.size}/${L.diffs.length})${state.mode === "kilat" ? ` +${pts} (streak ${state.streak} ×${kilatMult()})` : ` +${pts}`}`);
       render();
       if (state.found.size === L.diffs.length) levelComplete();
       return "found:" + d.id;
     }
   }
   state.misses += 1;
+  state.streak = 0;
   state.timeLeft = Math.max(0, state.timeLeft - 5);
   setMsg("Bukan itu — salah klik, waktu −5 detik!");
   if (panelEl) {
@@ -1071,7 +1492,12 @@ function useHint() {
   const d = L.diffs.find((x) => !state.found.has(x.id));
   if (!d) return "none-left";
   state.hintsLeft -= 1;
-  setMsg(`Hint: cari di sekitar ${d.label.toLowerCase()}…`);
+  state.mascotPose = "hint";
+  const mh = $("mascot-hud");
+  mh.classList.remove("hinting"); void mh.offsetWidth; mh.classList.add("hinting");
+  $("mascot-card").classList.add("hinting");
+  setTimeout(() => { if (state.mascotPose === "hint") state.mascotPose = "idle"; render(); }, 1200);
+  setMsg(`Si Lensa menunjuk: cari di sekitar ${d.label.toLowerCase()}…`);
   for (const pid of ["panel-a", "panel-b"]) {
     const svg = document.querySelector(`#${pid} svg`);
     if (svg) {
@@ -1127,6 +1553,50 @@ for (const pid of ["panel-a", "panel-b"]) {
 }
 $("btn-hint").addEventListener("click", useHint);
 $("btn-lantern").addEventListener("click", () => setLantern(!state.lantern));
+$("btn-kilat").addEventListener("click", () => setKilat(state.mode !== "kilat"));
+$("btn-levels").addEventListener("click", openLevels);
+$("btn-gallery").addEventListener("click", openGallery);
+$("levels-close").addEventListener("click", () => $("levels-overlay").classList.add("hidden"));
+$("levels-gallery").addEventListener("click", () => { $("levels-overlay").classList.add("hidden"); openGallery(); });
+$("gallery-close").addEventListener("click", () => $("gallery-overlay").classList.add("hidden"));
+
+/* ---------------- Pilih adegan (grid) + Galeri Koleksi ---------------- */
+function openLevels() {
+  const grid = $("levels-grid");
+  grid.innerHTML = LEVELS.map((L, i) => {
+    const st = state.stars[i] ? "★".repeat(state.stars[i]) + "☆".repeat(3 - state.stars[i]) : "☆☆☆";
+    const badge = state.badges[i] ? `<div class="lc-badge">🏅 SEMPURNA</div>` : "";
+    const got = (state.collection[i] || []).length;
+    return `<div class="level-cell" data-level="${i}"><div class="lc-num">${i + 1}</div>` +
+      `<div class="lc-name">${L.name}</div><div class="lc-diff">${L.diffs.length} perbedaan</div>` +
+      `<div class="lc-diff">${got}/${L.diffs.length} kartu</div><div class="lc-stars">${st}</div>${badge}</div>`;
+  }).join("");
+  $("levels-sub").textContent = `${LEVELS.length} adegan • ${TOTAL_DIFFS} perbedaan • Koleksi ${collectionCount()}/${TOTAL_DIFFS} • Klik satu adegan untuk memainkannya`;
+  grid.querySelectorAll(".level-cell").forEach((el) => {
+    el.addEventListener("click", () => {
+      $("levels-overlay").classList.add("hidden");
+      $("overlay").classList.add("hidden");
+      startLevel(Number(el.dataset.level));
+    });
+  });
+  $("levels-overlay").classList.remove("hidden");
+}
+function openGallery() {
+  const grid = $("gallery-grid");
+  const badges = Object.keys(state.badges).length;
+  $("gallery-sub").textContent = `${collectionCount()}/${TOTAL_DIFFS} kartu terkumpul • ${badges} lencana sempurna • Si Lensa menyimpan setiap temuanmu selama sesi ini`;
+  let html = "";
+  LEVELS.forEach((L, i) => {
+    const got = new Set(state.collection[i] || []);
+    for (const d of L.diffs) {
+      const has = got.has(d.id);
+      html += `<div class="gal-cell${has ? " got" : " locked"}"><div class="gc-label">${has ? "🃏 " + d.label : "🔒 ???"}</div>` +
+        `<div class="gc-scene">${L.name} • ${d.type}</div></div>`;
+    }
+  });
+  grid.innerHTML = html;
+  $("gallery-overlay").classList.remove("hidden");
+}
 
 /* ---------------- Mode screenshot (?shot=) ---------------- */
 function applyShot(shot) {
@@ -1134,38 +1604,74 @@ function applyShot(shot) {
   if (shot === "cover") {
     state.level = 0; state.found = new Set(); state.timeLeft = LEVELS[0].time; state.phase = "cover";
     render();
-    showCard("SELISIH", `Cari perbedaannya! Dua gambar hampir sama — ${LEVELS.length} adegan, ${TOTAL_DIFFS} perbedaan, plus Mode Lentera.`, "", `${LEVELS.length} level • Timer • Hint • Bintang • Lentera`, "MULAI MAIN", () => {});
+    showCard("SELISIH", `Bersama Si Lensa si burung hantu detektif — cari perbedaannya di dua gambar yang hampir sama!`,
+      "", `${LEVELS.length} level • Timer • Hint • Bintang • Lentera • Kilat`, "MULAI MAIN", () => {},
+      `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN`, "idle");
     document.querySelector("#card-btn").onclick = () => {};
     return;
   }
   if (shot === "play") {
-    startLevel(0); stopTimer();
-    state.found = new Set(["sun", "flower"]); state.score = 200; state.phase = "play"; render();
-    setMsg("Ketemu! Bunga merah hilang (2/8)");
+    startLevel(2); stopTimer();
+    state.found = new Set(["boat", "umb"]); state.collection[2] = ["boat", "umb"];
+    state.score = 200; state.phase = "play"; render();
+    setMsg("Ketemu! Payung berubah warna (2/9)");
     return;
   }
   if (shot === "found") {
-    startLevel(1); stopTimer();
-    state.found = new Set(["clock", "apple", "kettle"]); state.score = 300; state.timeLeft = 61; state.phase = "play"; render();
-    setMsg("Ketemu! Ceret berubah warna (3/9)");
+    startLevel(16); stopTimer();
+    state.found = new Set(["slide", "swing", "ball"]); state.collection[16] = ["slide", "swing", "ball"];
+    state.score = 300; state.timeLeft = 121; state.phase = "play"; render();
+    setMsg("Ketemu! Bola bergeser (3/10)");
     return;
   }
   if (shot === "complete") {
     state.level = LEVELS.length - 1; state.score = 2140; state.stars = LEVELS.map(() => 3);
+    state.badges = {}; LEVELS.forEach((_, i) => { state.badges[i] = true; });
+    LEVELS.forEach((L, i) => { state.collection[i] = L.diffs.map((d) => d.id); });
     state.found = new Set(LEVELS[state.level].diffs.map((d) => d.id));
-    state.timeLeft = 34; state.phase = "leveldone"; render();
-    showCard("SEMUA LEVEL SELESAI!", `Kamu menemukan semua ${TOTAL_DIFFS} perbedaan di ${LEVELS.length} adegan.`,
-      "★★★", "Skor total: 2140", "MAIN LAGI", () => {});
+    state.timeLeft = 34; state.phase = "leveldone"; state.mascotPose = "celebrate"; render();
+    showCard("SEMUA LEVEL SELESAI!", `Kamu menemukan semua ${TOTAL_DIFFS} perbedaan di ${LEVELS.length} adegan. Si Lensa merayakan!`,
+      "★★★", `Skor total: 2140 • Koleksi: ${TOTAL_DIFFS}/${TOTAL_DIFFS}`,
+      "MAIN LAGI", () => {},
+      `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>${TOTAL_DIFFS}</b> KARTU`, "celebrate");
     document.querySelector("#card-btn").onclick = () => {};
     return;
   }
   if (shot === "lantern") {
-    startLevel(0); stopTimer();
-    state.found = new Set(["sun", "flower"]); state.score = 200; state.phase = "play";
+    startLevel(4); stopTimer();
+    state.found = new Set(["mush", "frog"]); state.collection[4] = ["mush", "frog"];
+    state.score = 200; state.phase = "play";
     state.lanternPos = { x: 300, y: 180 };
     setLantern(true);
     render();
-    setMsg("Mode Lentera: cari perbedaan dalam gelap! (2/8)");
+    setMsg("Mode Lentera: cari perbedaan dalam gelap! (2/10)");
+    return;
+  }
+  if (shot === "gallery") {
+    startLevel(0); stopTimer();
+    state.collection[0] = LEVELS[0].diffs.slice(0, 5).map((d) => d.id);
+    state.collection[1] = LEVELS[1].diffs.slice(0, 3).map((d) => d.id);
+    state.collection[2] = LEVELS[2].diffs.slice(0, 2).map((d) => d.id);
+    state.badges[0] = true; state.stars[0] = 3;
+    state.found = new Set(state.collection[0]); state.score = 500; state.phase = "play"; render();
+    openGallery();
+    return;
+  }
+  if (shot === "kilat") {
+    state.mode = "kilat";
+    $("btn-kilat").textContent = "⚡ KILAT ✓"; $("btn-kilat").classList.add("on");
+    startLevel(18); stopTimer();
+    state.found = new Set(["spots", "monkey"]); state.collection[18] = ["spots", "monkey"];
+    state.streak = 2; state.score = 225; state.phase = "play"; render();
+    setMsg("Ketemu! Monyet hilang (2/10) +125 (streak 2 ×1.25)");
+    return;
+  }
+  if (shot === "levels") {
+    state.level = 0; state.found = new Set(); state.timeLeft = LEVELS[0].time; state.phase = "cover";
+    state.collection[0] = LEVELS[0].diffs.slice(0, 4).map((d) => d.id);
+    state.stars[0] = 3; state.badges[0] = true;
+    render();
+    openLevels();
     return;
   }
 }
@@ -1178,13 +1684,15 @@ function applyShot(shot) {
   if (shot) { applyShot(shot); return; }
   state.phase = "cover";
   render();
-  showCard("SELISIH", `Cari perbedaannya! Dua gambar hampir sama — ${LEVELS.length} adegan, ${TOTAL_DIFFS} perbedaan, plus Mode Lentera.`,
-    "", `${LEVELS.length} level • Timer • Hint • Bintang • Lentera`, "MULAI MAIN", () => startLevel(0));
+  showCard("SELISIH", `Bersama Si Lensa si burung hantu detektif — cari perbedaannya di dua gambar yang hampir sama!`,
+    "", `${LEVELS.length} level • Timer • Hint • Bintang • Lentera • Kilat`, "MULAI MAIN", () => startLevel(0),
+    `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN`, "idle");
 })();
 
 /* API untuk pengujian otomatis */
 window.__game = {
-  state, LEVELS, TOTAL_DIFFS,
+  state, LEVELS, TOTAL_DIFFS, mascotSVG, collectionCount,
   startLevel, clickAt, useHint, levelComplete, setLantern, lanternMove,
+  setKilat, openLevels, openGallery,
   foundCount: () => state.found.size,
 };

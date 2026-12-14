@@ -9,13 +9,14 @@
 Game spot-the-difference orisinal: dua gambar hampir sama, temukan semua
 perbedaannya sebelum waktu habis.
 
-## Konten: 16 adegan, 151 perbedaan
+## Konten: 21 adegan, 201 perbedaan
 
 Setiap adegan digambar prosedural (SVG) oleh generator bervariasi dengan seed
-— langit berlapis (gradasi + matahari/bulan + awan + burung), latar, tanah,
+— langit berlapis (gradasi 3 lapis + matahari/bulan BERWAJAH + awan berdetail
++ burung + bintang + layang-layang/pesawat/balon sesuai tema), latar, tanah,
 tanaman/dekorasi, dan banyak objek kecil detail, jadi tidak ada ruang kosong
-yang polos. Perbedaan terprogram dalam 5 jenis: **hilang, tambah, warna,
-ukuran, pindah**.
+yang polos (tiap panel ≥150 elemen SVG). Perbedaan terprogram dalam 5 jenis:
+**hilang, tambah, warna, ukuran, pindah**.
 
 | # | Adegan | Perbedaan |
 |---|--------|-----------|
@@ -35,6 +36,32 @@ ukuran, pindah**.
 | 14 | Bawah Laut | 10 |
 | 15 | Kelas Sekolah | 9 |
 | 16 | Kafe Roti | 10 |
+| 17 | Taman Bermain | 10 |
+| 18 | Bandara | 10 |
+| 19 | Kebun Binatang | 10 |
+| 20 | Toko Mainan | 10 |
+| 21 | Festival Lampion | 10 |
+
+## Maskot: Si Lensa 🦉
+
+Burung hantu detektif bermata kaca pembesar (digambar SVG prosedural,
+konsisten di semua layar): muncul di cover, di kolom tengah saat bermain,
+menunjuk/mengangkat kaca pembesar saat hint dipakai (animasi), dan merayakan
+(meloncat) di layar akhir.
+
+## Koleksi 🃏
+
+Setiap perbedaan yang ditemukan memberi satu kartu koleksi (stempel dengan
+nama perbedaannya). Galeri Koleksi dibuka dari tombol **KOLEKSI** di HUD atau
+dari menu pilih adegan: menampilkan semua kartu per adegan, progres total
+(mis. 10/201), dan lencana 🏅 SEMPURNA per adegan yang selesai tanpa salah
+klik dan bintang 3. Progres tersimpan selama sesi bermain.
+
+## Pilih Adegan 🗺
+
+Tombol **ADEGAN** di HUD membuka grid semua 21 adegan dengan nama, jumlah
+perbedaan, kartu terkumpul, bintang, dan lencana — klik satu adegan untuk
+langsung memainkannya.
 
 ## Cara main
 
@@ -42,6 +69,14 @@ ukuran, pindah**.
 - Timer per level (150 / 180 detik, sesuai jumlah perbedaan). Salah klik: waktu −5 detik.
 - Tombol **HINT** (3 per level) menunjukkan satu perbedaan yang belum ketemu.
 - Bintang 3 = tanpa hint dan ≤1 salah klik. Skor: +100 per perbedaan + bonus waktu.
+
+## Mode Kilat ⚡
+
+Mode khusus kedua (selain Lentera): tombol **KILAT** di HUD memulai ulang
+adegan dengan timer 60 detik. Temuan beruntun (streak) melipatgandakan skor:
+temuan ke-1 +100, ke-2 +125 (×1.25), naik sampai ×3. Salah klik mereset
+streak ke 0. Chip 🔥 di HUD menampilkan pengali dan streak saat ini. Bonus
+waktu akhir level di Mode Kilat +10/detik.
 
 ## Mode Lentera 🔦
 
@@ -65,9 +100,12 @@ digambar prosedural (SVG) oleh kode — bukan gambar eksternal.
 
 ## Mode screenshot
 
-`index.html?shot=cover|play|found|complete|lantern` menampilkan keadaan
-deterministik untuk screenshot: cover, tengah permainan level 1, level 2
-dengan 3 temuan, layar akhir (16 level selesai), dan Mode Lentera aktif.
+`index.html?shot=cover|play|found|complete|lantern|gallery|kilat|levels`
+menampilkan keadaan deterministik untuk screenshot: cover (maskot + angka
+besar 21 adegan • 201 perbedaan), tengah permainan Pantai Senja, Taman
+Bermain dengan 3 temuan, layar akhir (21 level selesai, Si Lensa merayakan),
+Mode Lentera aktif di Hutan Hujan, Galeri Koleksi, Mode Kilat di Kebun
+Binatang, dan grid Pilih Adegan.
 
 ## Uji
 
@@ -77,8 +115,13 @@ node test/test.mjs
 
 Uji menjalankan game di Chrome headless lewat CDP: validasi data semua level
 (8–12 perbedaan per level, 5 jenis perbedaan, tidak ada pusat perbedaan yang
-saling menutupi, semua dalam batas), simulasikan klik (benar/salah), hint,
-mainkan **semua 16 level sampai selesai**, cek kepadatan scene (≥80 elemen
-SVG per panel) dan A ≠ B, uji Mode Lentera (nyala/mati, cahaya sinkron,
-menemukan perbedaan dalam gelap, HUD terbaca), lalu mengambil 5 screenshot
-ke `test/shots/`. Hasil terakhir: **70 lolos, 0 gagal, 0 console error**.
+saling menutupi, semua dalam batas), simulasikan klik (benar/salah), hint
+(+ pose maskot), mainkan **semua 21 level sampai selesai**, cek kepadatan
+scene (≥150 elemen SVG per panel) dan A ≠ B, uji Mode Lentera (nyala/mati,
+cahaya sinkron, menemukan perbedaan dalam gelap, HUD terbaca), uji Mode Kilat
+(60 detik, streak melipat skor, reset saat salah klik), uji maskot (tampil di
+cover + HUD, konsisten, merayakan di layar akhir), uji koleksi (bertambah per
+temuan, galeri 201 sel, progres, lencana), uji grid pilih adegan (21 sel
+dengan nama + jumlah perbedaan), lalu mengambil 8 screenshot dari adegan
+berbeda-beda ke `screenshots/` dan `test/shots/`. Hasil terakhir: **118 lolos,
+0 gagal, 0 console error**.
