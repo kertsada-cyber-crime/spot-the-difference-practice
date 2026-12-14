@@ -1,12 +1,15 @@
 "use strict";
-/* SELISIH — Cari Perbedaannya (REPO LATIHAN) v4
-   Game spot-the-difference orisinal. 21 adegan digambar prosedural (SVG)
-   lewat generator bervariasi dengan seed; perbedaan terprogram dan
-   deterministik (12 jenis: hilang, tambah, warna, ukuran, pindah, rotasi,
-   cermin, bentuk, jumlah, pola, bayangan, ekspresi).
-   Tanpa gambar eksternal. Mode khusus: LENTERA (cari dalam gelap),
-   KILAT (60 detik + streak), CERMIN (panel B dicerminkan), HATI (3 nyawa).
-   Koleksi = 21 kartu pos bergambar (satu per adegan yang selesai). */
+/* SELISIH — Cari Perbedaannya (REPO LATIHAN) v5
+   Game spot-the-difference orisinal. 105 adegan digambar prosedural (SVG):
+   21 template dasar × 5 varian (palet hue-rotate + tata letak cermin +
+   seed dekorasi berbeda) lewat generator bervariasi dengan seed; perbedaan
+   terprogram dan deterministik (12 jenis: hilang, tambah, warna, ukuran,
+   pindah, rotasi, cermin, bentuk, jumlah, pola, bayangan, ekspresi).
+   Tanpa gambar eksternal. 8 mode: Normal, LENTERA (cari dalam gelap),
+   KILAT (60 detik + streak), CERMIN (panel B dicerminkan), HATI (3 nyawa),
+   MALAM (adegan versi malam), RUSH (kejar waktu lintas adegan, +5 dtk
+   per temuan), ZOOM (kaca pembesar mengikuti kursor).
+   Koleksi = 105 kartu pos bergambar (satu per adegan yang selesai). */
 
 const W = 560, H = 360;
 
@@ -20,9 +23,15 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/* VSEED: seed varian adegan (0 = varian dasar). Diatur render() sebelum
+   memanggil scene(); semua elemen seeded (awan, burung, bunga, filler)
+   bergeser per varian, sementara elemen perbedaan (koordinat tetap) tidak
+   berubah — jadi perbedaan tiap varian tetap valid. */
+let VSEED = 0;
 function seedOf(s) {
   let h = 2166136261;
   for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  if (VSEED) h ^= Math.imul(VSEED, 2654435761);
   return h >>> 0;
 }
 const pick = (S, arr) => arr[Math.floor(S() * arr.length)];
@@ -37,6 +46,18 @@ function cloud(x, y, s = 1, o = 0.95) {
     `<ellipse cx="${x - 32 * s}" cy="${y + 4 * s}" rx="${26 * s}" ry="${12 * s}"/>` +
     `<ellipse cx="${x + 8 * s}" cy="${y - 12 * s}" rx="${18 * s}" ry="${10 * s}"/>` +
     `<ellipse cx="${x - 10 * s}" cy="${y - 10 * s}" rx="${14 * s}" ry="${8 * s}" fill="#fff" opacity=".9"/></g>`;
+}
+/* Umbul-umbul segitiga memanjang selebar panel (pemecah pita kosong di
+   dinding atas adegan dalam ruangan; tali melengkung + 14 segitiga). */
+function bunting(y, c1, c2) {
+  let out = `<path d="M0 ${y} Q280 ${y + 26} 560 ${y}" stroke="#8b5a2b" stroke-width="2.5" fill="none"/>`;
+  const cols = [c1, c2, "#ffd93b", "#2ec4b6", "#ff9f1c"];
+  for (let i = 0; i < 14; i++) {
+    const x = 20 + i * 40;
+    const yy = y + 52 * (x / 560) * (1 - x / 560);
+    out += `<path d="M${x - 11} ${yy.toFixed(1)} L${x + 11} ${yy.toFixed(1)} L${x} ${(yy + 22).toFixed(1)} Z" fill="${cols[i % cols.length]}"/>`;
+  }
+  return out;
 }
 /* Burung berdetail: sayap ganda + badan + paruh kecil. */
 function bird(x, y, s = 1, c = "#33415c") {
@@ -254,9 +275,15 @@ function giraffe(x, y, s = 1, spotC = "#8b5a2b", pattern = "a") {
     `<path d="M26 -2 Q40 -26 32 -54" stroke="#e8b93b" stroke-width="4" fill="none" opacity=".7"/>` +
     `<circle cx="18" cy="-14" r="4" fill="${spotC}"/><circle cx="28" cy="-34" r="4" fill="${spotC}"/>` +
     `<ellipse cx="12" cy="-66" rx="15" ry="12" fill="#ffd93b"/>` +
-    `<circle cx="22" cy="-68" r="2.5" fill="#222"/><circle cx="23" cy="-69" r="1" fill="#fff"/>` +
-    `<path d="M26 -60 q4 3 8 0" stroke="#8b5a2b" stroke-width="2" fill="none" stroke-linecap="round"/>` +
-    `<ellipse cx="0" cy="-66" rx="4" ry="6" fill="#e8b93b" transform="rotate(-20 0 -66)"/><ellipse cx="24" cy="-66" rx="4" ry="6" fill="#e8b93b" transform="rotate(20 24 -66)"/>` +
+    /* wajah jerapah v5: bercak dahi + bulu mata + lubang hidung + mulut */
+    `<circle cx="6" cy="-74" r="3" fill="${spotC}"/><circle cx="16" cy="-76" r="2.2" fill="${spotC}"/>` +
+    `<circle cx="22" cy="-68" r="2.8" fill="#222"/><circle cx="23" cy="-69" r="1.1" fill="#fff"/>` +
+    `<path d="M19 -72 l-2 -3 M22 -73 l0 -3 M25 -72 l2 -3" stroke="#222" stroke-width="1.4" stroke-linecap="round"/>` +
+    `<path d="M17 -73 q5 -3 10 -1" stroke="#8b5a2b" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+    `<ellipse cx="26" cy="-62" rx="3" ry="2.2" fill="#c98f2e"/><circle cx="26.5" cy="-62" r="1.1" fill="#5b3a1a"/>` +
+    `<path d="M20 -58 q6 3 10 -1" stroke="#8b5a2b" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+    `<path d="M2 -60 q4 4 8 2" stroke="#e8b93b" stroke-width="1.5" fill="none"/>` +
+    `<ellipse cx="0" cy="-66" rx="4" ry="6" fill="#e8b93b" transform="rotate(-20 0 -66)"/><ellipse cx="0" cy="-66" rx="1.8" ry="3.5" fill="#c98f2e" transform="rotate(-20 0 -66)"/><ellipse cx="24" cy="-66" rx="4" ry="6" fill="#e8b93b" transform="rotate(20 24 -66)"/><ellipse cx="24" cy="-66" rx="1.8" ry="3.5" fill="#c98f2e" transform="rotate(20 24 -66)"/>` +
     `<path d="M4 -78 l-2 -9 M8 -78 l2 -9" stroke="#8b5a2b" stroke-width="3" stroke-linecap="round"/><circle cx="2" cy="-88" r="3.5" fill="#8b5a2b"/><circle cx="10" cy="-88" r="3.5" fill="#8b5a2b"/>` +
     `<path d="M-32 16 q-16 8 -12 24" stroke="#8b5a2b" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-44" cy="42" r="5" fill="#8b5a2b"/>` +
     `<rect x="-26" y="38" width="9" height="14" fill="#ffd93b"/><rect x="-4" y="40" width="9" height="12" fill="#ffd93b"/><rect x="16" y="38" width="9" height="14" fill="#ffd93b"/><rect x="-26" y="50" width="9" height="4" fill="#8b5a2b"/><rect x="16" y="50" width="9" height="4" fill="#8b5a2b"/></g>`;
@@ -267,40 +294,79 @@ function elephant(x, y, s = 1, earR = 18) {
     `<ellipse cx="0" cy="18" rx="46" ry="30" fill="#9c9c9c"/>` +
     `<path d="M-30 -2 q14 8 28 0 M-24 16 q12 6 24 0" stroke="#777" stroke-width="2" fill="none" opacity=".8"/>` +
     `<path d="M-40 26 q-8 14 2 22" stroke="#777" stroke-width="2" fill="none" opacity=".6"/>` +
-    `<circle cx="38" cy="-6" r="${earR}" fill="#bdbdbd"/><circle cx="38" cy="-6" r="${earR - 6}" fill="#d6d6d6"/><path d="M32 -18 q6 10 0 20" stroke="#999" stroke-width="2" fill="none"/>` +
+    `<circle cx="38" cy="-6" r="${earR}" fill="#bdbdbd"/><circle cx="38" cy="-6" r="${earR - 6}" fill="#d6d6d6"/><path d="M32 -18 q6 10 0 20" stroke="#999" stroke-width="2" fill="none"/><path d="M30 -12 q4 8 0 14 M44 -20 q5 8 2 16" stroke="#999" stroke-width="1.5" fill="none" opacity=".7"/>` +
     `<circle cx="40" cy="-12" r="20" fill="#9c9c9c"/>` +
+    /* wajah gajah v5: kerutan dahi + mata berbulu mata + alis */
+    `<path d="M28 -26 q6 -3 12 0 M30 -30 q5 -2 10 0" stroke="#777" stroke-width="1.8" fill="none" opacity=".8"/>` +
     `<path d="M52 -4 Q66 6 58 22 Q52 34 44 30 Q54 18 48 4 Q44 -6 52 -4" fill="#9c9c9c"/>` +
-    `<path d="M54 2 Q62 12 56 24" stroke="#777" stroke-width="2" fill="none"/>` +
-    `<circle cx="44" cy="-16" r="3" fill="#222"/><circle cx="43" cy="-17" r="1" fill="#fff"/>` +
-    `<path d="M46 2 q-6 4 -12 -2" stroke="#777" stroke-width="2.5" fill="none" stroke-linecap="round"/>` +
+    `<path d="M54 2 Q62 12 56 24 M52 10 q5 6 1 12 M50 -2 q4 4 2 8" stroke="#777" stroke-width="2" fill="none"/>` +
+    `<ellipse cx="47" cy="28" rx="4" ry="3" fill="#777"/><circle cx="47" cy="28" r="1.2" fill="#444"/>` +
+    `<circle cx="44" cy="-16" r="3.4" fill="#222"/><circle cx="43" cy="-17" r="1.2" fill="#fff"/>` +
+    `<path d="M40 -20 l-2 -2.5 M43 -21 l-1 -3 M46 -21 l1 -3" stroke="#222" stroke-width="1.4" stroke-linecap="round"/>` +
+    `<path d="M39 -22 q5 -3 10 -1" stroke="#777" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+    `<path d="M34 4 q-4 6 -10 2 M36 -2 q-3 3 -7 2" stroke="#777" stroke-width="2" fill="none" stroke-linecap="round"/>` +
     `<path d="M54 10 q10 6 4 14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>` +
     `<rect x="-36" y="38" width="11" height="14" fill="#9c9c9c"/><rect x="-8" y="40" width="11" height="12" fill="#9c9c9c"/><rect x="20" y="38" width="11" height="14" fill="#9c9c9c"/>` +
     `<path d="M-46 10 q-12 6 -8 16" stroke="#9c9c9c" stroke-width="9" fill="none" stroke-linecap="round"/></g>`;
 }
-/* Singa berdetail: surai berlapis + wajah + ekor berjumbai. */
+/* Singa v5: surai BERLAPIS bergelombang (3 lapis + jumbai) + wajah
+   berdetail kuat: mata beriris + kilau + alis, hidung segitiga + lubang
+   hidung, mulut + dagu, kumis 3 helai tiap sisi, telinga dalam merah muda. */
 function lion(x, y, s = 1) {
   return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="48" rx="44" ry="7" fill="#000" opacity=".14"/>` +
     `<ellipse cx="0" cy="20" rx="34" ry="22" fill="#e8a87c"/>` +
-    `<circle cx="-34" cy="-8" r="20" fill="#b45309"/><circle cx="-26" cy="-16" r="14" fill="#d97706"/><circle cx="-42" cy="0" r="12" fill="#d97706"/>` +
-    `<circle cx="-34" cy="6" r="10" fill="#e8a87c"/><circle cx="-28" cy="-10" r="16" fill="#b45309" opacity=".7"/>` +
-    `<circle cx="-30" cy="-14" r="16" fill="#f4a259"/>` +
-    `<circle cx="-36" cy="-16" r="3" fill="#222"/><circle cx="-24" cy="-16" r="3" fill="#222"/>` +
-    `<circle cx="-37" cy="-17" r="1" fill="#fff"/><circle cx="-25" cy="-17" r="1" fill="#fff"/>` +
-    `<ellipse cx="-30" cy="-6" rx="5" ry="4" fill="#8b5a2b"/><path d="M-30 -2 q0 6 -6 8 M-30 -2 q0 6 6 8" stroke="#8b5a2b" stroke-width="2" fill="none"/>` +
-    `<circle cx="-46" cy="-26" r="6" fill="#f4a259"/><circle cx="-14" cy="-26" r="6" fill="#f4a259"/><circle cx="-46" cy="-26" r="3" fill="#d97706"/><circle cx="-14" cy="-26" r="3" fill="#d97706"/>` +
+    /* surai lapis luar: 8 jumbai bergelombang */
+    `<circle cx="-30" cy="-34" r="14" fill="#7c3f08"/><circle cx="-52" cy="-22" r="13" fill="#7c3f08"/><circle cx="-52" cy="2" r="13" fill="#7c3f08"/><circle cx="-34" cy="14" r="12" fill="#7c3f08"/><circle cx="-8" cy="-34" r="13" fill="#7c3f08"/><circle cx="-8" cy="12" r="12" fill="#7c3f08"/><circle cx="-46" cy="-32" r="10" fill="#8a4b0f"/><circle cx="-14" cy="-32" r="10" fill="#8a4b0f"/>` +
+    /* surai lapis tengah */
+    `<circle cx="-30" cy="-26" r="17" fill="#b45309"/><circle cx="-46" cy="-14" r="13" fill="#b45309"/><circle cx="-14" cy="-14" r="13" fill="#b45309"/><circle cx="-30" cy="4" r="13" fill="#b45309"/>` +
+    /* surai lapis dalam */
+    `<circle cx="-30" cy="-20" r="14" fill="#d97706"/><circle cx="-42" cy="-10" r="10" fill="#d97706"/><circle cx="-18" cy="-10" r="10" fill="#d97706"/>` +
+    /* telinga dengan dalam merah muda */
+    `<circle cx="-48" cy="-28" r="7" fill="#f4a259"/><circle cx="-48" cy="-28" r="4" fill="#e07a5f"/><circle cx="-12" cy="-28" r="7" fill="#f4a259"/><circle cx="-12" cy="-28" r="4" fill="#e07a5f"/>` +
+    /* wajah */
+    `<circle cx="-30" cy="-12" r="17" fill="#f4a259"/>` +
+    `<ellipse cx="-30" cy="0" rx="11" ry="8" fill="#fde3c8"/>` +
+    /* mata: putih + iris cokelat + pupil + kilau + alis */
+    `<ellipse cx="-37" cy="-16" rx="4.5" ry="5" fill="#fff"/><ellipse cx="-23" cy="-16" rx="4.5" ry="5" fill="#fff"/>` +
+    `<circle cx="-37" cy="-16" r="2.8" fill="#7c3f08"/><circle cx="-23" cy="-16" r="2.8" fill="#7c3f08"/>` +
+    `<circle cx="-37" cy="-16" r="1.4" fill="#222"/><circle cx="-23" cy="-16" r="1.4" fill="#222"/>` +
+    `<circle cx="-38" cy="-17.5" r="1" fill="#fff"/><circle cx="-24" cy="-17.5" r="1" fill="#fff"/>` +
+    `<path d="M-42 -23 q5 -3 10 -1 M-28 -24 q5 -2 10 1" stroke="#7c3f08" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+    /* hidung + lubang hidung + mulut + dagu */
+    `<path d="M-35 -7 L-25 -7 L-30 -1 Z" fill="#8b5a2b"/>` +
+    `<circle cx="-33" cy="-5" r="1.2" fill="#5b3a1a"/><circle cx="-27" cy="-5" r="1.2" fill="#5b3a1a"/>` +
+    `<path d="M-30 0 q0 5 -6 6 M-30 0 q0 5 6 6" stroke="#8b5a2b" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+    `<path d="M-30 7 q3 3 6 1" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+    /* pipi + kumis */
+    `<circle cx="-42" cy="-4" r="3.5" fill="#ff8fa3" opacity=".55"/><circle cx="-18" cy="-4" r="3.5" fill="#ff8fa3" opacity=".55"/>` +
+    `<path d="M-44 -6 l-12 -3 M-44 -2 l-12 1 M-44 2 l-11 4 M-16 -6 l12 -3 M-16 -2 l12 1 M-16 2 l11 4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>` +
     `<path d="M32 14 q14 6 10 20" stroke="#e8a87c" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="42" cy="36" r="7" fill="#b45309"/>` +
     `<rect x="-24" y="34" width="9" height="14" fill="#e8a87c"/><rect x="6" y="34" width="9" height="14" fill="#e8a87c"/></g>`;
 }
-/* Zebra berdetail: garis belang + surai + moncong. */
+/* Zebra v5: belang SAMPAI KE WAJAH (belang dahi + pipi) + telinga dua
+   dengan dalam + moncong berhidung + mulut + mata berbulu mata + surai
+   belang sepanjang leher. */
 function zebra(x, y, s = 1, flip = 1) {
   return `<g transform="translate(${x} ${y}) scale(${flip * s} ${s})"><ellipse cx="0" cy="46" rx="40" ry="7" fill="#000" opacity=".14"/>` +
     `<ellipse cx="0" cy="16" rx="32" ry="22" fill="#fff"/>` +
     `<path d="M-24 -2 l6 34 M-12 -6 l6 38 M0 -6 l4 40 M12 -4 l-2 38 M24 0 l-6 32" stroke="#222" stroke-width="5" stroke-linecap="round"/>` +
     `<path d="M20 0 Q32 -20 26 -40 Q22 -52 12 -52" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round"/>` +
-    `<path d="M22 -8 l-4 -10 M24 -22 l-4 -10" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>` +
+    `<path d="M22 -8 l-4 -10 M24 -22 l-4 -10 M26 -36 l-3 -8 M20 6 l-4 -8" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>` +
+    /* telinga: belakang + depan, dalam abu-abu */
+    `<ellipse cx="2" cy="-62" rx="4.5" ry="7" fill="#fff" transform="rotate(-18 2 -62)"/><ellipse cx="2" cy="-62" rx="2" ry="4" fill="#999" transform="rotate(-18 2 -62)"/>` +
+    `<ellipse cx="16" cy="-64" rx="5" ry="8" fill="#fff" transform="rotate(14 16 -64)"/><ellipse cx="16" cy="-64" rx="2.5" ry="4.5" fill="#999" transform="rotate(14 16 -64)"/>` +
+    /* kepala + belang dahi sampai wajah */
     `<ellipse cx="12" cy="-52" rx="13" ry="11" fill="#fff"/>` +
-    `<path d="M4 -58 l-2 -8 M14 -60 l3 -8" stroke="#222" stroke-width="3" stroke-linecap="round"/>` +
-    `<circle cx="18" cy="-54" r="2.5" fill="#222"/><ellipse cx="22" cy="-44" rx="6" ry="4" fill="#333"/>` +
+    `<path d="M2 -60 l4 -4 M8 -62 l3 -5 M14 -62 l2 -5 M20 -60 l3 -4" stroke="#222" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M2 -54 q4 -2 6 1 M22 -56 q3 2 2 5" stroke="#222" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>` +
+    /* mata: bulu mata + kilau */
+    `<circle cx="17" cy="-55" r="3" fill="#222"/><circle cx="16" cy="-56" r="1.2" fill="#fff"/>` +
+    `<path d="M13 -59 l-3 -2 M16 -60 l-1 -3 M19 -60 l1 -3" stroke="#222" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<path d="M12 -60 q5 -3 10 -1" stroke="#222" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+    /* moncong: abu gelap + lubang hidung + mulut */
+    `<ellipse cx="23" cy="-44" rx="7" ry="5" fill="#444"/>` +
+    `<ellipse cx="25" cy="-46" r="1.6" fill="#111"/><ellipse cx="21" cy="-45" r="1.3" fill="#111"/>` +
+    `<path d="M18 -40 q5 3 10 0" stroke="#222" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
     `<path d="M-30 10 q-12 6 -8 18" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="-38" cy="30" r="5" fill="#222"/>` +
     `<rect x="-22" y="32" width="8" height="14" fill="#fff"/><rect x="-2" y="34" width="8" height="12" fill="#fff"/><rect x="16" y="32" width="8" height="14" fill="#fff"/>` +
     `<path d="M-22 40 l8 4 M-2 42 l8 4 M16 40 l8 4" stroke="#222" stroke-width="2.5"/></g>`;
@@ -315,15 +381,42 @@ function bigCage(x, y, w, h, name) {
     `<rect x="${x}" y="${y + 6}" width="${w}" height="8" fill="#8b5a2b"/><rect x="${x}" y="${y + h - 4}" width="${w}" height="8" fill="#8b5a2b"/>` +
     `<rect x="${x + w / 2 - 30}" y="${y + h * 0.42}" width="60" height="24" rx="6" fill="#fff" stroke="#8b5a2b" stroke-width="2"/><text x="${x + w / 2}" y="${y + h * 0.42 + 17}" font-size="14" font-weight="900" text-anchor="middle" fill="#2b2118">${name}</text></g>`;
 }
-/* Pohon palem BESAR berdetail: batang bersisik + 5 pelepah berlapis + kelapa. */
+/* Pohon palem BESAR v5: pelepah MELENGKUNG MENJUNTAI natural (bukan garis
+   lurus kaku seperti tongkat). Tiap pelepah = tulang tengah busur halus
+   yang menjuntai ke bawah di ujung + anak daun berjejer di KEDUA sisi
+   tulang, makin pendek ke arah ujung. Batang bersisik + kelapa. */
+function palmFrond(cx, cy, s, tipX, tipY, c) {
+  /* tulang tengah: busur kuadratik dari mahkota ke ujung yang menjuntai */
+  const qx = cx + tipX * 0.55, qy = cy + tipY * 0.35 - 24 * s;
+  const tx = cx + tipX, ty = cy + tipY;
+  let out = `<path d="M${cx} ${cy} Q${qx.toFixed(1)} ${qy.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}" stroke="#1b7a3d" stroke-width="${3.5 * s}" fill="none" stroke-linecap="round"/>`;
+  for (let t = 0.28; t < 1; t += 0.15) {
+    const mt = 1 - t;
+    const px = mt * mt * cx + 2 * mt * t * qx + t * t * tx;
+    const py = mt * mt * cy + 2 * mt * t * qy + t * t * ty;
+    const ddx = 2 * mt * (qx - cx) + 2 * t * (tx - qx);
+    const ddy = 2 * mt * (qy - cy) + 2 * t * (ty - qy);
+    const n = Math.hypot(ddx, ddy) || 1, nx = -ddy / n, ny = ddx / n;
+    const L = 16 * s * (1.05 - t * 0.45);
+    out += `<path d="M${px.toFixed(1)} ${py.toFixed(1)} l${(nx * L).toFixed(1)} ${(ny * L + 5 * s).toFixed(1)}" stroke="${c}" stroke-width="${2.4 * s}" stroke-linecap="round"/>`;
+    out += `<path d="M${px.toFixed(1)} ${py.toFixed(1)} l${(-nx * L).toFixed(1)} ${(-ny * L + 5 * s).toFixed(1)}" stroke="${c}" stroke-width="${2.4 * s}" stroke-linecap="round"/>`;
+  }
+  return out;
+}
 function palmBig(x, y, s = 1) {
+  const cx = x, cy = y - 118 * s;
+  /* 8 pelepah: dari menjuntai kiri-bawah sampai kanan-bawah, ujung turun */
+  const fr = [
+    [-92, -6, "#2e9e44"], [-84, -46, "#37b24d"], [-58, -76, "#2e9e44"],
+    [-24, -92, "#37b24d"], [12, -90, "#2e9e44"], [48, -78, "#37b24d"],
+    [76, -52, "#2e9e44"], [92, -16, "#37b24d"],
+  ];
   let fronds = "";
-  const fr = [[-70, -40, "#2e9e44"], [-30, -66, "#37b24d"], [20, -70, "#2e9e44"], [62, -48, "#37b24d"], [78, -14, "#2e9e44"], [-78, -8, "#37b24d"]];
-  for (const [dx, dy, c] of fr) fronds += `<path d="M${x} ${y - 118 * s} Q${x + dx * 0.6 * s} ${y + (dy - 26) * s} ${x + dx * s} ${y + dy * s}" stroke="${c}" stroke-width="${10 * s}" fill="none" stroke-linecap="round"/>` +
-    `<path d="M${x + dx * 0.55 * s} ${y + (dy - 12) * s} l${-8 * s} ${10 * s} M${x + dx * 0.7 * s} ${y + (dy - 4) * s} l${-6 * s} ${10 * s}" stroke="#1b7a3d" stroke-width="2" fill="none"/>`;
+  for (const [dx, dy, c] of fr) fronds += palmFrond(cx, cy, s, dx * s, dy * s, c);
   return `<g><ellipse cx="${x + 8 * s}" cy="${y + 4}" rx="${34 * s}" ry="7" fill="#000" opacity=".15"/>` +
     `<path d="M${x - 7 * s} ${y + 2} Q${x - 12 * s} ${y - 60 * s} ${x} ${y - 118 * s}" stroke="#8b5a2b" stroke-width="${13 * s}" fill="none" stroke-linecap="round"/>` +
     `<path d="M${x - 8 * s} ${y - 20} h${12 * s} M${x - 9 * s} ${y - 46} h${12 * s} M${x - 8 * s} ${y - 72} h${12 * s} M${x - 6 * s} ${y - 96} h${10 * s}" stroke="#6b4423" stroke-width="2.5"/>` +
+    `<path d="M${x - 6 * s} ${y - 30} q${5 * s} ${3 * s} ${10 * s} 0 M${x - 6 * s} ${y - 56} q${5 * s} ${3 * s} ${10 * s} 0 M${x - 6 * s} ${y - 82} q${5 * s} ${3 * s} ${10 * s} 0" stroke="#a67c52" stroke-width="1.5" fill="none" opacity=".8"/>` +
     fronds +
     `<circle cx="${x - 8 * s}" cy="${y - 108 * s}" r="${8 * s}" fill="#6b4423"/><circle cx="${x + 8 * s}" cy="${y - 104 * s}" r="${8 * s}" fill="#6b4423"/><circle cx="${x}" cy="${y - 96 * s}" r="${8 * s}" fill="#7a4a21"/>` +
     `<circle cx="${x - 8 * s}" cy="${y - 110 * s}" r="2.5" fill="#a67c52"/></g>`;
@@ -425,14 +518,35 @@ function skyLayer(side, S, pal) {
   }
   if (pal.moon) out += moonFace(pal.celX, pal.celY, pal.celR);
   else out += sunFace(pal.celX, pal.celY, pal.celR, pal.cel, pal.expr);
-  for (let i = 0; i < (pal.cloudN ?? 3); i++) {
-    out += cloud(60 + S() * 440, 30 + S() * 70, 0.7 + S() * 0.6, pal.cloudOp ?? 0.95);
+  /* v5: langit WAJIB terisi penuh selebar panel — tidak boleh ada bidang
+     langit polos besar di sisi mana pun (persegi kosong terbesar ≤8%).
+     1) awan berlapis di tiga zona (kiri-tengah-kanan) + awan raksasa;
+     2) pita awan tipis memanjang di 3 ketinggian; 3) garis cahaya
+     (sinar matahari memanjang / baji cahaya) saat ada matahari;
+     4) burung tersebar selebar panel di beberapa ketinggian. */
+  const zones = [[30, 170], [200, 360], [390, 540]];
+  for (const [x0, x1] of zones) {
+    out += cloud(x0 + S() * (x1 - x0), 24 + S() * 46, 0.85 + S() * 0.45, pal.cloudOp ?? 0.95);
+    if (S() < 0.6) out += cloud(x0 + 20 + S() * (x1 - x0 - 40), 66 + S() * 40, 0.6 + S() * 0.35, (pal.cloudOp ?? 0.95) * 0.9);
   }
-  /* v4: satu awan RAKSASA berdetail (menutup bidang langit polos) + kawanan
-     burung besar — langit tidak boleh punya bidang polos >15% panel. */
   out += cloud(90 + S() * 380, 26 + S() * 34, 1.7 + S() * 0.4, 0.98);
-  for (let i = 0; i < 3; i++) {
-    out += bird(90 + i * 46 + S() * 20, 96 + S() * 30, 1.3 + S() * 0.3, pal.birdC || "#33415c");
+  /* pita awan tipis memanjang — menutup pita langit tengah */
+  for (const [yy, rx] of [[118, 150], [142, 190], [166, 130]]) {
+    const cxp = 90 + S() * 380;
+    out += `<ellipse cx="${cxp}" cy="${yy + S() * 8}" rx="${rx}" ry="${5 + S() * 3}" fill="#fff" opacity=".5"/>` +
+      `<ellipse cx="${cxp + (S() < 0.5 ? -1 : 1) * (rx * 0.55)}" cy="${yy + 6 + S() * 6}" rx="${rx * 0.6}" ry="4" fill="#fff" opacity=".4"/>`;
+  }
+  /* garis cahaya: baji-baji cahaya memanjang dari matahari ke tepi langit */
+  if (!pal.moon) {
+    const sx = pal.celX, sy = pal.celY;
+    for (const [tx, ty, w] of [[-40, -30, 26], [120, -40, 20], [300, -50, 24], [600, -20, 26], [600, 120, 20], [-40, 110, 18]]) {
+      out += `<path d="M${sx} ${sy} L${tx} ${ty - w / 2} L${tx} ${ty + w / 2} Z" fill="#fff" opacity=".13"/>`;
+    }
+    out += `<circle cx="${sx}" cy="${sy}" r="${pal.celR + 26}" fill="#fff" opacity=".14"/>`;
+  }
+  /* burung tersebar selebar panel, beberapa ketinggian */
+  for (let i = 0; i < 7; i++) {
+    out += bird(40 + i * 70 + S() * 30, 36 + (i % 3) * 42 + S() * 22, 0.9 + S() * 0.5, pal.birdC || "#33415c");
   }
   for (let i = 0; i < (pal.birdN ?? 3); i++) {
     out += bird(120 + S() * 340, 40 + S() * 60, 0.8 + S() * 0.5, pal.birdC || "#33415c");
@@ -513,7 +627,7 @@ function sceneKitchen(side) {
   // peralatan gantung
   const tools = `<g stroke="#6b4423" stroke-width="3" fill="none"><circle cx="330" cy="60" r="10"/><path d="M330 70 v22 M322 92 h16"/><rect x="344" y="52" width="14" height="34" rx="3" fill="#c0c0c0" stroke="none"/><path d="M351 86 v10"/></g>`;
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
-    `<rect width="560" height="360" fill="#ffe8c2"/>${tiles}` +
+    `<rect width="560" height="360" fill="#ffe8c2"/>${tiles}` + bunting(8, "#e63946", "#4361ee") +
     `<rect y="240" width="560" height="120" fill="#d9a05b"/>` +
     `<rect y="240" width="560" height="6" fill="#b07a3e"/>` +
     `<g><rect x="380" y="40" width="120" height="110" fill="#bde0fe" stroke="#8b5a2b" stroke-width="5"/>` +
@@ -700,6 +814,13 @@ function sceneCity(side) {
     `<rect width="560" height="360" fill="url(#sky${side}city)"/>` +
     `<circle cx="470" cy="55" r="${moonR}" fill="#f8f9fa"/><circle cx="462" cy="50" r="5" fill="#e9ecef"/><circle cx="476" cy="62" r="3.5" fill="#e9ecef"/>` +
     (() => { let s = ""; for (let i = 0; i < 26; i++) s += sparkle(20 + S() * 520, 10 + S() * 140, 0.4 + S() * 0.6); return s; })() +
+    /* v5: isi langit malam — awan gelap + pesawat melintas + bintang besar */
+    `<g fill="#46587a" opacity=".92"><ellipse cx="320" cy="45" rx="46" ry="14"/><ellipse cx="348" cy="38" rx="30" ry="11"/><ellipse cx="296" cy="48" rx="26" ry="10"/><ellipse cx="330" cy="52" rx="20" ry="8" fill="#5a6b8a"/></g>` +
+    `<g fill="#46587a" opacity=".88"><ellipse cx="420" cy="85" rx="38" ry="12"/><ellipse cx="442" cy="79" rx="24" ry="9"/><ellipse cx="402" cy="88" rx="20" ry="8"/></g>` +
+    plane(340, 112, 0.7, "#ff9f1c") +
+    `<g fill="#46587a" opacity=".92"><ellipse cx="90" cy="55" rx="42" ry="13"/><ellipse cx="116" cy="48" rx="28" ry="10"/><ellipse cx="68" cy="58" rx="24" ry="9"/></g>` +
+    star4(40, 30, 0.9, "#fff") + star4(100, 90, 0.8, "#fff") + star4(60, 120, 0.9, "#ffd93b") + star4(150, 40, 0.7, "#fff") +
+    star4(300, 20, 1, "#fff") + star4(380, 30, 0.8, "#fff") + star4(430, 40, 1, "#ffd93b") + star4(290, 90, 0.7, "#fff") + star4(360, 70, 0.9, "#fff") + star4(250, 55, 0.7, "#fff") +
     (B ? `<g fill="#fff"><circle cx="120" cy="40" r="3"/><circle cx="200" cy="70" r="2.5"/><circle cx="300" cy="30" r="3"/><circle cx="380" cy="55" r="2.5"/></g>` : ``) +
     building(20, 90, 200, "#232a4a") + building(120, 70, 260, "#2b355e") + building(200, 100, 170, "#1e2745") +
     building(310, 80, 240, "#2b355e") + building(400, 70, 180, "#232a4a") + building(480, 60, 230, "#1e2745") +
@@ -746,6 +867,16 @@ function sceneSpace(side) {
     `<g><circle cx="520" cy="300" r="${moonR}" fill="#e9ecef"/><circle cx="514" cy="296" r="4" fill="#ccc"/><circle cx="526" cy="304" r="3" fill="#ccc"/></g>` +
     (B ? `<g><circle cx="60" cy="120" r="12" fill="#ff9f1c"/><ellipse cx="60" cy="120" rx="20" ry="5" fill="none" stroke="#ffd93b" stroke-width="2" transform="rotate(-15 60 120)"/></g>` : ``) +
     `<g><ellipse cx="60" cy="330" rx="40" ry="8" fill="${nebC}" opacity=".5"/><ellipse cx="60" cy="330" rx="24" ry="5" fill="#fff" opacity=".5"/></g>` +
+    /* v5: isi pita kosong kiri-tengah — nebula + planet kecil + komet + asteroid */
+    `<g><ellipse cx="150" cy="120" rx="90" ry="26" fill="#4361ee" opacity=".45"/><ellipse cx="150" cy="120" rx="54" ry="14" fill="#fff" opacity=".3"/><ellipse cx="150" cy="118" rx="26" ry="7" fill="#2ec4b6" opacity=".4"/></g>` +
+    `<g><circle cx="225" cy="130" r="14" fill="#ff9f1c"/><ellipse cx="225" cy="130" rx="24" ry="6" fill="none" stroke="#ffd93b" stroke-width="2" transform="rotate(-15 225 130)"/></g>` +
+    `<g><ellipse cx="360" cy="110" rx="80" ry="22" fill="#8ecae6" opacity=".4"/><ellipse cx="360" cy="110" rx="48" ry="12" fill="#fff" opacity=".3"/><ellipse cx="360" cy="108" rx="22" ry="6" fill="#ffd93b" opacity=".35"/></g>` +
+    star4(320, 40, 0.9, "#fff") + star4(380, 60, 1, "#ffd93b") + star4(340, 160, 0.8, "#fff") + star4(400, 140, 0.9, "#fff") + star4(420, 90, 0.7, "#fff") +
+    `<g fill="#9c9c9c"><circle cx="320" cy="180" r="5"/><circle cx="380" cy="190" r="4"/><circle cx="350" cy="70" r="4"/></g>` +
+    `<g><circle cx="260" cy="300" r="28" fill="#2ec4b6"/><ellipse cx="260" cy="300" rx="44" ry="12" fill="none" stroke="#ffd93b" stroke-width="3" transform="rotate(-15 260 300)"/><circle cx="300" cy="268" r="8" fill="#e9ecef"/><path d="M244 288 q16 -8 32 0" stroke="#1b7a3d" stroke-width="2" fill="none" opacity=".7"/></g>` +
+    `<g fill="#9c9c9c"><circle cx="220" cy="260" r="5"/><circle cx="290" cy="230" r="4"/><circle cx="320" cy="330" r="5"/></g>` +
+    `<g><circle cx="480" cy="180" r="7" fill="#fff"/><path d="M480 180 L440 205 M480 180 L452 152" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/></g>` +
+    `<g fill="#9c9c9c"><circle cx="60" cy="150" r="5"/><circle cx="110" cy="155" r="4"/><circle cx="170" cy="150" r="6"/><circle cx="240" cy="155" r="4"/><circle cx="90" cy="90" r="4"/></g>` +
     filler(S, "dots") + filler(S, "dots") + `</svg>`;
 }
 
@@ -987,6 +1118,11 @@ function sceneOcean(side) {
     `<path d="M380 0 L440 0 L420 220 L360 220 Z" fill="#fff" opacity=".12"/>` +
     `<g transform="translate(400 80)"><ellipse cx="0" cy="0" rx="55" ry="24" fill="#4361ee"/><ellipse cx="0" cy="8" rx="48" ry="14" fill="#8ecae6"/><path d="M-52 -4 L-72 -18 L-70 2 L-74 14 Z" fill="#4361ee"/><circle cx="38" cy="-6" r="4" fill="#222"/><circle cx="37" cy="-7" r="1.5" fill="#fff"/><path d="M28 -2 q10 6 20 0" stroke="#2b3a67" stroke-width="2" fill="none"/><path d="M-10 -22 q4 -8 0 -12" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/><circle cx="-6" cy="-36" r="3" fill="#fff" opacity=".7"/><circle cx="0" cy="-44" r="2.5" fill="#fff" opacity=".6"/></g>` +
     school +
+    /* v5: isi pita tengah — kelp tinggi + kawanan ikan + kolom gelembung */
+    `<g stroke="#2e9e44" stroke-width="5" fill="none" stroke-linecap="round"><path d="M240 320 q-8 -20 0 -40 q8 -18 0 -30"/><path d="M460 320 q8 -22 0 -44 q-8 -20 0 -36"/><path d="M150 320 q-6 -18 0 -34 q6 -14 0 -24"/></g>` +
+    `<g stroke="#37b24d" stroke-width="3" fill="none" stroke-linecap="round"><path d="M248 320 q-6 -20 0 -38 M452 320 q6 -20 0 -38"/></g>` +
+    fish(180, 235, 0.7, "#ffd93b") + fish(280, 245, 0.65, "#ff9f1c", -1) + fish(380, 235, 0.7, "#ff4d6d") + fish(500, 245, 0.6, "#b5179e", -1) +
+    `<g fill="#fff" opacity=".7"><circle cx="330" cy="200" r="3"/><circle cx="330" cy="220" r="3.5"/><circle cx="330" cy="240" r="3"/><circle cx="540" cy="205" r="3"/><circle cx="540" cy="225" r="3.5"/><circle cx="540" cy="245" r="3"/></g>` +
     `<g fill="#fff" opacity=".7"><circle cx="200" cy="60" r="4"/><circle cx="210" cy="48" r="3"/><circle cx="260" cy="80" r="4"/><circle cx="330" cy="60" r="3"/><circle cx="420" cy="180" r="4"/><circle cx="430" cy="166" r="3"/><circle cx="150" cy="180" r="3"/><circle cx="160" cy="168" r="2.5"/></g>` +
     fish(520, 160, 0.6, "#ff9f1c") + fish(60, 120, 0.6, "#b5179e", -1) +
     `<g fill="#d9c27a"><circle cx="180" cy="342" r="3"/><circle cx="300" cy="346" r="3"/><circle cx="380" cy="340" r="3"/></g>` +
@@ -1019,7 +1155,7 @@ function sceneClass(side) {
       `<rect x="${x + 16}" y="${y - 18}" width="30" height="18" rx="2" fill="#fff" stroke="#ccc" stroke-width="1.5"/><rect x="${x + 56}" y="${y - 14}" width="26" height="14" rx="2" fill="${B ? "#2ec4b6" : "#ff9f1c"}" stroke="#ccc" stroke-width="1.5"/></g>`;
   }
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
-    `<rect width="560" height="360" fill="#ffe8c2"/>` +
+    `<rect width="560" height="360" fill="#ffe8c2"/>` + bunting(6, "#e63946", "#2ec4b6") +
     `<rect y="280" width="560" height="80" fill="#d9a05b"/>` +
     `<g><rect x="150" y="30" width="260" height="110" rx="8" fill="#2e5e3f" stroke="#8b5a2b" stroke-width="6"/>` +
     (B ? `` : `<text x="280" y="82" font-size="22" font-weight="900" text-anchor="middle" fill="#fff">2 + 2 = 4</text>`) +
@@ -1036,6 +1172,11 @@ function sceneClass(side) {
     `<g><circle cx="280" cy="240" r="8" fill="#fff"/><circle cx="280" cy="240" r="3" fill="#ffd93b"/><circle cx="320" cy="245" r="6" fill="#ff4d6d"/></g>` +
     `<g><rect x="200" y="150" width="16" height="16" rx="3" fill="#e63946"/><text x="208" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">A</text><rect x="220" y="150" width="16" height="16" rx="3" fill="#4361ee"/><text x="228" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">B</text><rect x="240" y="150" width="16" height="16" rx="3" fill="#2ec4b6"/><text x="248" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">C</text><rect x="260" y="150" width="16" height="16" rx="3" fill="#ff9f1c"/><text x="268" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">D</text><rect x="280" y="150" width="16" height="16" rx="3" fill="#b5179e"/><text x="288" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">E</text><rect x="300" y="150" width="16" height="16" rx="3" fill="#2e9e44"/><text x="308" y="162" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">F</text></g>` +
     `<g><circle cx="120" cy="240" r="5" fill="#ff4d6d"/><circle cx="340" cy="240" r="5" fill="#4361ee"/><circle cx="500" cy="250" r="5" fill="#ff9f1c"/><circle cx="40" cy="250" r="5" fill="#2ec4b6"/></g>` +
+    /* v5: isi pita kosong y160-240 — poster alam + rak buku dinding */
+    `<g><rect x="150" y="168" width="110" height="72" rx="6" fill="#fff" stroke="#8b5a2b" stroke-width="3"/><circle cx="205" cy="192" r="14" fill="#ffd93b"/><path d="M165 226 Q205 208 245 226" stroke="#7ec850" stroke-width="5" fill="none"/><path d="M168 230 Q205 216 242 230" stroke="#5cb531" stroke-width="3" fill="none"/><text x="205" y="220" font-size="10" font-weight="900" text-anchor="middle" fill="#2b2118">ALAM</text></g>` +
+    `<g><rect x="300" y="176" width="140" height="64" rx="6" fill="#8b5a2b"/><rect x="308" y="184" width="124" height="20" fill="#a67c52"/><rect x="308" y="210" width="124" height="20" fill="#a67c52"/>` +
+    `<rect x="310" y="186" width="10" height="18" fill="#e63946"/><rect x="322" y="186" width="10" height="18" fill="#4361ee"/><rect x="334" y="186" width="10" height="18" fill="#2ec4b6"/><rect x="346" y="186" width="10" height="18" fill="#ff9f1c"/><rect x="358" y="186" width="10" height="18" fill="#b5179e"/><rect x="370" y="186" width="10" height="18" fill="#2e9e44"/><rect x="382" y="186" width="10" height="18" fill="#ff4d6d"/><rect x="394" y="186" width="10" height="18" fill="#ffd93b"/>` +
+    `<rect x="310" y="212" width="10" height="18" fill="#2ec4b6"/><rect x="322" y="212" width="10" height="18" fill="#ff9f1c"/><rect x="334" y="212" width="10" height="18" fill="#e63946"/><rect x="346" y="212" width="10" height="18" fill="#4361ee"/><rect x="358" y="212" width="10" height="18" fill="#2e9e44"/><rect x="370" y="212" width="10" height="18" fill="#b5179e"/><rect x="382" y="212" width="10" height="18" fill="#ffd93b"/><rect x="394" y="212" width="10" height="18" fill="#ff4d6d"/></g>` +
     filler(S, "dots") + filler(S, "dots") + `</svg>`;
 }
 
@@ -1201,7 +1342,7 @@ function sceneToy(side) {
   const rugC = B ? "#4361ee" : "#e63946";
   const winR = B ? 12 : 20;
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">` +
-    `<rect width="560" height="360" fill="#fff3e0"/>` +
+    `<rect width="560" height="360" fill="#fff3e0"/>` + bunting(6, "#e63946", "#4361ee") +
     `<rect y="280" width="560" height="80" fill="#d9a05b"/>` +
     `<g><rect x="40" y="40" width="120" height="70" fill="#bde0fe" stroke="#8b5a2b" stroke-width="5"/><circle cx="80" cy="65" r="${winR}" fill="#ffd93b"/><circle cx="78" cy="63" r="2" fill="#333"/><circle cx="86" cy="63" r="2" fill="#333"/><path d="M78 70 q4 3 8 0" stroke="#333" stroke-width="2" fill="none"/><path d="M60 100 Q100 80 140 100" stroke="#7ec850" stroke-width="4" fill="none"/></g>` +
     `<g><rect x="200" y="60" width="160" height="40" rx="8" fill="#2e5e3f"/><text x="280" y="86" font-size="18" font-weight="900" text-anchor="middle" fill="#fff">TOKO MAINAN</text></g>` +
@@ -1251,8 +1392,8 @@ function sceneFestival(side) {
     filler(S, "dots") + filler(S, "dots") + `</svg>`;
 }
 
-/* ---------------- Data level (21 adegan) ---------------- */
-const LEVELS = [
+/* ---------------- Data level: 21 template dasar ---------------- */
+const BASE_LEVELS = [
   { name: "Taman Pagi", intro: "Temukan 8 perbedaan di taman pagi ini.", time: 150, scene: scenePark, diffs: [
     { id: "sun", x: 90, y: 60, r: 40, type: "ekspresi", label: "Matahari berubah ekspresi" },
     { id: "flower", x: 180, y: 300, r: 26, type: "hilang", label: "Bunga merah hilang" },
@@ -1497,6 +1638,37 @@ const LEVELS = [
     { id: "person", x: 500, y: 295, r: 26, type: "hilang", label: "Penonton hilang" },
   ]},
 ];
+/* ---------------- Generator varian prosedural (v5) ----------------
+   Tiap template dasar menghasilkan 5 varian lewat seed:
+   - palet berbeda (filter hue-rotate + saturasi, diterapkan identik ke
+     panel A dan B sehingga semua perbedaan tetap valid),
+   - tata letak cermin (varian Senja & Rimba dicerminkan horizontal;
+     koordinat perbedaan ikut dicerminkan, teks dibalik balik agar tetap
+     terbaca — lihat flipSVG),
+   - dekorasi berbeda (VSEED menggeser awan/burung/bunga/filler seeded).
+   Hasil: 21 × 5 = 105 adegan, 1005 perbedaan, 105 kartu pos. */
+const VARIANTS = [
+  { suf: "", hue: "", seed: 0, flip: false },
+  { suf: " Senja", hue: "hue-rotate(18deg) saturate(1.25)", seed: 1, flip: true },
+  { suf: " Fajar", hue: "hue-rotate(-30deg) saturate(1.15)", seed: 2, flip: false },
+  { suf: " Rimba", hue: "hue-rotate(80deg) saturate(1.05)", seed: 3, flip: true },
+  { suf: " Beku", hue: "hue-rotate(150deg) saturate(.9) brightness(1.08)", seed: 4, flip: false },
+];
+const LEVELS = [];
+for (const b of BASE_LEVELS) {
+  for (const v of VARIANTS) {
+    LEVELS.push({
+      name: b.name + v.suf,
+      intro: `Temukan ${b.diffs.length} perbedaan di ${b.name.toLowerCase()}${v.suf.toLowerCase()} ini.`,
+      time: b.time,
+      scene: b.scene,
+      vseed: v.seed,
+      filter: v.hue,
+      flip: v.flip,
+      diffs: v.flip ? b.diffs.map((d) => ({ ...d, x: W - d.x })) : b.diffs,
+    });
+  }
+}
 const TOTAL_DIFFS = LEVELS.reduce((n, L) => n + L.diffs.length, 0);
 /* 12 jenis perbedaan v4: hilang, tambah, warna, ukuran, pindah, rotasi,
    cermin, bentuk, jumlah, pola, bayangan, ekspresi. */
@@ -1512,6 +1684,7 @@ const state = {
   mode: "normal", streak: 0, bestStreak: 0,
   mirror: false, hearts: 3, postcards: {},
   collection: {}, badges: {}, mascotPose: "idle",
+  night: false, zoom: false, zoomPos: { x: 280, y: 180 }, rushCleared: 0,
 };
 
 function postcardCount() {
@@ -1543,9 +1716,40 @@ function ringSVG(d, cls) {
     style="transform-origin:${d.x}px ${d.y}px"/>`;
 }
 
+/* Cerminkan satu adegan (varian Senja/Rimba): bungkus isi SVG dalam grup
+   scale(-1,1); tiap <text> diberi transform penyeimbang agar huruf tetap
+   terbaca di posisi cerminnya (tengah teks pindah ke 560-x, glyph tidak
+   terbalik). */
+function flipSVG(svg) {
+  const i = svg.indexOf(">");
+  const head = svg.slice(0, i + 1);
+  const body = svg.slice(i + 1, svg.lastIndexOf("</svg>"));
+  const fixed = body.replace(/<text\b([^>]*?)x="([\d.]+)"([^>]*)>/g, (m, pre, x, post) => {
+    const X = parseFloat(x);
+    return `<text${pre}x="${x}"${post} transform="translate(${(2 * X).toFixed(1)} 0) scale(-1 1)">`;
+  });
+  return head + `<g transform="translate(560 0) scale(-1 1)">` + fixed + `</g></svg>`;
+}
+/* Render satu sisi adegan dengan seed + flip variannya. */
+function renderScene(side, L) {
+  VSEED = L.vseed || 0;
+  const svg = L.scene(side);
+  return L.flip ? flipSVG(svg) : svg;
+}
+/* Filter gabungan: palet varian + redup malam (bila Mode Malam aktif). */
+function sceneFilter(L) {
+  return ((L.filter || "") + (state.night ? " brightness(.62) saturate(.75) hue-rotate(12deg)" : "")).trim();
+}
+
+function modeLabel() {
+  const base = { normal: "NORMAL", kilat: "KILAT", hati: "HATI", rush: "RUSH" }[state.mode] || "NORMAL";
+  const ov = (state.lantern ? 1 : 0) + (state.mirror ? 1 : 0) + (state.night ? 1 : 0) + (state.zoom ? 1 : 0);
+  return ov ? `${base} +${ov}` : base;
+}
+
 function render() {
   const L = level();
-  let a = L.scene("A"), b = L.scene("B");
+  let a = renderScene("A", L), b = renderScene("B", L);
   for (const d of L.diffs) {
     if (state.found.has(d.id)) {
       const ring = ringSVG(d, "ring");
@@ -1555,6 +1759,12 @@ function render() {
   }
   $("svg-a").innerHTML = a;
   $("svg-b").innerHTML = b;
+  const filt = sceneFilter(L);
+  for (const pid of ["svg-a", "svg-b"]) {
+    const svg = document.querySelector(`#${pid} svg`);
+    if (svg) svg.style.filter = filt;
+  }
+  if (state.zoom) refreshZoom();
   $("chip-level").textContent = `ADEGAN ${state.level + 1}/${LEVELS.length}`;
   $("chip-time").textContent = `⏱ ${fmtTime(Math.max(0, state.timeLeft))}`;
   $("chip-time").classList.toggle("low", state.timeLeft <= 15 && state.phase === "play");
@@ -1562,22 +1772,27 @@ function render() {
   $("chip-found").textContent = `${state.found.size}/${L.diffs.length}`;
   const streakEl = $("chip-streak");
   streakEl.textContent = `🔥 ×${kilatMult().toFixed(2).replace(/\.?0+$/, "")} • ${state.streak} streak`;
-  streakEl.classList.toggle("on", state.mode === "kilat" || state.streak >= 2);
+  streakEl.classList.toggle("on", state.mode === "kilat" || state.mode === "rush" || state.streak >= 2);
   const heartsEl = $("chip-hearts");
   heartsEl.textContent = `♥ ${"♥".repeat(Math.max(0, state.hearts))}${"♡".repeat(Math.max(0, 3 - state.hearts))}`;
   heartsEl.classList.toggle("on", state.mode === "hati");
-  $("btn-gallery").textContent = `🃏 KARTU POS ${postcardCount()}/21`;
+  $("btn-gallery").textContent = `🃏 KARTU POS ${postcardCount()}/${LEVELS.length}`;
   $("mascot-hud").innerHTML = mascotSVG(state.mascotPose);
   $("btn-hint").textContent = `💡 HINT (${state.hintsLeft})`;
   $("btn-hint").disabled = state.hintsLeft <= 0 || state.phase !== "play";
-  $("btn-lantern").textContent = state.lantern ? "🔦 LENTERA ✓" : "🔦 LENTERA";
-  $("btn-lantern").classList.toggle("on", state.lantern);
-  $("btn-kilat").textContent = state.mode === "kilat" ? "⚡ KILAT ✓" : "⚡ KILAT";
-  $("btn-kilat").classList.toggle("on", state.mode === "kilat");
-  $("btn-hati").textContent = state.mode === "hati" ? "♥ HATI ✓" : "♥ HATI";
-  $("btn-hati").classList.toggle("on", state.mode === "hati");
-  $("btn-cermin").textContent = state.mirror ? "🪞 CERMIN ✓" : "🪞 CERMIN";
-  $("btn-cermin").classList.toggle("on", state.mirror);
+  const modeBtn = $("btn-mode");
+  if (modeBtn) modeBtn.textContent = `🎮 MODE: ${modeLabel()} ▾`;
+  for (const [id, on, txt] of [
+    ["btn-lantern", state.lantern, "🔦 LENTERA"], ["btn-kilat", state.mode === "kilat", "⚡ KILAT"],
+    ["btn-hati", state.mode === "hati", "♥ HATI"], ["btn-cermin", state.mirror, "🪞 CERMIN"],
+    ["btn-malam", state.night, "🌙 MALAM"], ["btn-rush", state.mode === "rush", "⏱ RUSH"],
+    ["btn-zoom", state.zoom, "🔍 ZOOM"], ["btn-normal", state.mode === "normal", "▶ NORMAL"],
+  ]) {
+    const el = $(id);
+    if (!el) continue;
+    el.textContent = txt + (on ? " ✓" : "");
+    el.classList.toggle("on", !!on);
+  }
   const dots = $("dots");
   dots.innerHTML = L.diffs.map((d) =>
     `<div class="dot${state.found.has(d.id) ? " on" : ""}"></div>`).join("");
@@ -1602,6 +1817,15 @@ function showCard(title, sub, stars, scoreText, btnText, onBtn, big, pose) {
 
 function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = null; } }
 
+function startTimer() {
+  stopTimer();
+  state.timer = setInterval(() => {
+    state.timeLeft -= 1;
+    if (state.timeLeft <= 0) { state.timeLeft = 0; render(); levelTimeout(); return; }
+    render();
+  }, 1000);
+}
+
 function startLevel(i) {
   state.level = i;
   state.found = new Set();
@@ -1610,31 +1834,75 @@ function startLevel(i) {
   state.streak = 0;
   state.hearts = 3;
   state.mascotPose = "idle";
-  state.timeLeft = state.mode === "kilat" ? 60 : LEVELS[i].time;
+  state.timeLeft = (state.mode === "kilat" || state.mode === "rush") ? 60 : LEVELS[i].time;
   state.phase = "play";
-  setMsg(LEVELS[i].intro + (state.mode === "kilat" ? " ⚡ Mode Kilat: 60 detik! Streak melipatgandakan skor." : ""));
+  const suffix = state.mode === "kilat" ? " ⚡ Mode Kilat: 60 detik! Streak melipatgandakan skor."
+    : state.mode === "rush" ? " ⏱ Mode Rush: 60 detik lintas adegan! Tiap temuan +5 detik."
+    : state.mode === "hati" ? " ♥ Mode Hati: 3 nyawa, jangan salah klik!"
+    : state.night ? " 🌙 Mode Malam: cari perbedaan dalam suasana malam."
+    : state.zoom ? " 🔍 Mode Zoom: gerakkan kursor, kaca pembesar mengikuti."
+    : "";
+  setMsg(LEVELS[i].intro + suffix);
   render();
-  stopTimer();
-  state.timer = setInterval(() => {
-    state.timeLeft -= 1;
-    if (state.timeLeft <= 0) { state.timeLeft = 0; render(); levelTimeout(); return; }
-    render();
-  }, 1000);
+  startTimer();
 }
-/* Mode Kilat: nyala/mati; menyalakan = mulai ulang adegan dengan 60 detik. */
-function setKilat(on) {
-  state.mode = on ? "kilat" : "normal";
-  if (state.phase === "play" || state.phase === "cover" || state.phase === "leveldone") startLevel(state.level);
-  render();
-  return state.mode;
-}
-/* Mode Hati: 3 nyawa; salah klik mengurangi 1 hati, habis = game over. */
-function setHati(on) {
-  state.mode = on ? "hati" : "normal";
+/* Mode penilaian (saling eksklusif): normal / kilat / hati / rush. */
+function setMode(m) {
+  state.mode = m;
   state.hearts = 3;
-  if (state.phase === "play" || state.phase === "cover" || state.phase === "leveldone") startLevel(state.level);
+  if (state.mode === "rush") state.rushCleared = 0;
+  if (["play", "cover", "leveldone", "timeout", "gameover"].includes(state.phase)) startLevel(state.level);
   render();
   return state.mode;
+}
+/* Mode Kilat: 60 detik/adegan, streak beruntun melipatgandakan skor. */
+function setKilat(on) { return setMode(on ? "kilat" : "normal"); }
+/* Mode Hati: 3 nyawa; salah klik mengurangi 1 hati, habis = game over. */
+function setHati(on) { return setMode(on ? "hati" : "normal"); }
+/* Mode Rush (Timed Rush): 60 detik TOTAL lintas adegan; tiap temuan +5
+   detik; adegan selesai langsung lanjut ke adegan berikut tanpa jeda. */
+function setRush(on) { return setMode(on ? "rush" : "normal"); }
+/* Mode Malam: adegan versi malam — langit gelap + bintang + lampu
+   (veil gelap + filter redup, bisa dikombinasi dengan mode lain). */
+function setNight(on) {
+  state.night = !!on;
+  for (const pid of ["panel-a", "panel-b"]) $(pid).classList.toggle("night-on", state.night);
+  render();
+  setMsg(state.night
+    ? "Mode Malam: suasana malam — langit gelap, bintang dan lampu menyala. Cari perbedaannya!"
+    : level().intro);
+  return state.night ? "night-on" : "night-off";
+}
+/* Mode Zoom: kaca pembesar mengikuti kursor, memperbesar area 2×. */
+function setZoom(on) {
+  state.zoom = !!on;
+  for (const pid of ["panel-a", "panel-b"]) $(pid).classList.toggle("zoom-on", state.zoom);
+  render();
+  setMsg(state.zoom
+    ? "Mode Zoom: gerakkan kursor — kaca pembesar memperbesar area di bawahnya 2×."
+    : level().intro);
+  return state.zoom ? "zoom-on" : "zoom-off";
+}
+function refreshZoom() {
+  for (const [pid, zid] of [["panel-a", "zoom-in-a"], ["panel-b", "zoom-in-b"]]) {
+    const svg = document.querySelector(`#${pid} svg`);
+    const inner = $(zid);
+    if (!svg || !inner) continue;
+    inner.innerHTML = svg.outerHTML;
+    const clone = inner.querySelector("svg");
+    if (clone) clone.style.filter = sceneFilter(level());
+    zoomMove(state.zoomPos, pid);
+  }
+}
+function zoomMove(p, pid) {
+  state.zoomPos = { x: Math.max(0, Math.min(W, p.x)), y: Math.max(0, Math.min(H, p.y)) };
+  const lens = $(pid === "panel-a" ? "zoom-a" : "zoom-b");
+  const inner = $(pid === "panel-a" ? "zoom-in-a" : "zoom-in-b");
+  if (!lens || !inner) return;
+  const R = 85; /* jari-jari lensa */
+  lens.style.left = (state.zoomPos.x - R) + "px";
+  lens.style.top = (state.zoomPos.y - R) + "px";
+  inner.style.transform = `translate(${R - 2 * state.zoomPos.x}px, ${R - 2 * state.zoomPos.y}px)`;
 }
 /* Mode Cermin: panel B dicerminkan horizontal (CSS) — perbedaan posisi
    jadi tantangan karena kiri-kanan tertukar; klik tetap bekerja karena
@@ -1658,7 +1926,7 @@ function starsFor() {
 function levelComplete() {
   stopTimer();
   state.phase = "leveldone";
-  const bonus = state.timeLeft * (state.mode === "kilat" ? 10 : 5);
+  const bonus = state.mode === "rush" ? 0 : state.timeLeft * (state.mode === "kilat" ? 10 : 5);
   state.score += bonus;
   const s = starsFor();
   state.stars[state.level] = s;
@@ -1667,12 +1935,30 @@ function levelComplete() {
   state.mascotPose = "celebrate";
   render();
   const last = state.level === LEVELS.length - 1;
+  /* Mode Rush: tanpa kartu jeda — langsung lanjut adegan berikut dengan
+     sisa waktu yang sama; habis semua adegan / waktu habis = Rush selesai. */
+  if (state.mode === "rush") {
+    state.rushCleared += 1;
+    if (last) { rushOver(); return; }
+    state.level += 1;
+    state.found = new Set();
+    state.misses = 0;
+    state.hintsLeft = 3;
+    state.streak = 0;
+    state.hearts = 3;
+    state.mascotPose = "idle";
+    state.phase = "play";
+    setMsg(`${level().name} — Rush berlanjut! Sisa waktu ${fmtTime(state.timeLeft)} • Adegan ${state.rushCleared + 1} • Tiap temuan +5 detik.`);
+    render();
+    startTimer();
+    return;
+  }
   const badgeTxt = state.badges[state.level] ? " 🏅 Lencana Sempurna!" : "";
   showCard(
     last ? "SEMUA LEVEL SELESAI!" : `Level ${state.level + 1} Selesai!`,
     last ? `Kamu menemukan semua ${TOTAL_DIFFS} perbedaan di ${LEVELS.length} adegan.` : `${level().name} — semua ${level().diffs.length} perbedaan ketemu. Bonus waktu +${fmtScore(bonus)}.${badgeTxt} Kartu pos "${level().name}" terbuka!`,
     "★".repeat(s) + "☆".repeat(3 - s),
-    `Skor total: ${fmtScore(state.score)} • Kartu pos: ${postcardCount()}/21`,
+    `Skor total: ${fmtScore(state.score)} • Kartu pos: ${postcardCount()}/${LEVELS.length}`,
     last ? "MAIN LAGI" : "LEVEL BERIKUTNYA",
     () => { if (last) { state.score = 0; state.stars = []; startLevel(0); } else startLevel(state.level + 1); },
     last ? `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>${postcardCount()}</b> KARTU POS` : "",
@@ -1680,8 +1966,26 @@ function levelComplete() {
   );
 }
 
+function rushOver() {
+  stopTimer();
+  state.phase = "rushover";
+  state.mascotPose = "celebrate";
+  render();
+  showCard(
+    "⏱ RUSH SELESAI!",
+    `Kamu menuntaskan ${state.rushCleared} adegan tanpa henti dalam Mode Rush!`,
+    "★★★",
+    `Skor total: ${fmtScore(state.score)} • Kartu pos: ${postcardCount()}/${LEVELS.length}`,
+    "RUSH LAGI",
+    () => { state.score = 0; state.rushCleared = 0; startLevel(0); },
+    `<b>${state.rushCleared}</b> ADEGAN • <b>${fmtScore(state.score)}</b> SKOR • <b>${postcardCount()}</b> KARTU POS`,
+    "celebrate",
+  );
+}
+
 function levelTimeout() {
   stopTimer();
+  if (state.mode === "rush") { rushOver(); return; }
   state.phase = "timeout";
   showCard(
     "Waktu Habis!",
@@ -1699,7 +2003,7 @@ function gameOverHearts() {
   showCard(
     "NYAWA HABIS!",
     `${level().name} — 3 hati habis karena salah klik. Si Lensa memberimu kesempatan lagi!`,
-    "", `Skor: ${fmtScore(state.score)} • Kartu pos: ${postcardCount()}/21`, "COBA LAGI",
+    "", `Skor: ${fmtScore(state.score)} • Kartu pos: ${postcardCount()}/${LEVELS.length}`, "COBA LAGI",
     () => startLevel(state.level),
   );
 }
@@ -1720,7 +2024,8 @@ function clickAt(x, y, panelEl) {
          ribuan: 1.250, 3.400, 7.800, … */
       const pts = Math.round(250 * kilatMult());
       state.score += pts;
-      setMsg(`Ketemu! ${d.label} (${state.found.size}/${L.diffs.length}) +${fmtScore(pts)} (streak ${state.streak} ×${kilatMult()})`);
+      if (state.mode === "rush") state.timeLeft = Math.min(99, state.timeLeft + 5);
+      setMsg(`Ketemu! ${d.label} (${state.found.size}/${L.diffs.length}) +${fmtScore(pts)} (streak ${state.streak} ×${kilatMult()})${state.mode === "rush" ? " +5 detik!" : ""}`);
       render();
       if (state.found.size === L.diffs.length) levelComplete();
       return "found:" + d.id;
@@ -1808,14 +2113,54 @@ for (const pid of ["panel-a", "panel-b"]) {
     clickAt(p.x, p.y, $(pid));
   });
   $(pid).addEventListener("mousemove", (ev) => {
-    if (state.lantern) lanternMove(panelCoords(ev, $(pid)));
+    const p = panelCoords(ev, $(pid));
+    if (state.lantern) lanternMove(p);
+    if (state.zoom) zoomMove(p, pid);
   });
 }
+/* ---------- Menu MODE (dropdown, 8 mode) + menu ⋯ ---------- */
+function closeMenus() {
+  $("mode-menu").classList.add("hidden");
+  $("more-menu").classList.add("hidden");
+}
+$("btn-mode").addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  $("more-menu").classList.add("hidden");
+  $("mode-menu").classList.toggle("hidden");
+});
+$("btn-more").addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  $("mode-menu").classList.add("hidden");
+  $("more-menu").classList.toggle("hidden");
+});
+document.addEventListener("click", (ev) => {
+  if (!ev.target.closest("#mode-menu") && !ev.target.closest("#more-menu")) closeMenus();
+});
 $("btn-hint").addEventListener("click", useHint);
-$("btn-lantern").addEventListener("click", () => setLantern(!state.lantern));
-$("btn-kilat").addEventListener("click", () => setKilat(state.mode !== "kilat"));
-$("btn-hati").addEventListener("click", () => setHati(state.mode !== "hati"));
-$("btn-cermin").addEventListener("click", () => setMirror(!state.mirror));
+$("btn-normal").addEventListener("click", () => { setMode("normal"); closeMenus(); });
+$("btn-lantern").addEventListener("click", () => { setLantern(!state.lantern); closeMenus(); });
+$("btn-kilat").addEventListener("click", () => { setKilat(state.mode !== "kilat"); closeMenus(); });
+$("btn-hati").addEventListener("click", () => { setHati(state.mode !== "hati"); closeMenus(); });
+$("btn-cermin").addEventListener("click", () => { setMirror(!state.mirror); closeMenus(); });
+$("btn-malam").addEventListener("click", () => { setNight(!state.night); closeMenus(); });
+$("btn-rush").addEventListener("click", () => { setRush(state.mode !== "rush"); closeMenus(); });
+$("btn-zoom").addEventListener("click", () => { setZoom(!state.zoom); closeMenus(); });
+$("btn-restart").addEventListener("click", () => { closeMenus(); if (state.phase === "play") startLevel(state.level); });
+$("btn-random").addEventListener("click", () => {
+  closeMenus();
+  if (state.phase !== "play") return;
+  let n = Math.floor(Math.random() * LEVELS.length);
+  if (n === state.level) n = (n + 1) % LEVELS.length;
+  startLevel(n);
+});
+$("btn-help").addEventListener("click", () => {
+  closeMenus();
+  if (state.phase !== "play") return;
+  showCard("❓ CARA BERMAIN",
+    "Bandingkan GAMBAR A dan GAMBAR B — klik perbedaan yang kamu temukan! Salah klik: waktu −5 detik. Hint (💡) menunjuk satu perbedaan. 8 mode ada di tombol MODE: Lentera (gelap), Kilat (60 dtk), Cermin (B dicerminkan), Hati (3 nyawa), Malam (suasana malam), Rush (60 dtk lintas adegan, +5 dtk/temuan), Zoom (kaca pembesar). Selesaikan adegan untuk membuka kartu posnya!",
+    "", `${LEVELS.length} adegan • ${TOTAL_DIFFS} perbedaan • 12 jenis perbedaan • 8 mode`, "TUTUP", () => {},
+    `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>8</b> MODE`, "hint");
+});
 $("btn-levels").addEventListener("click", openLevels);
 $("btn-gallery").addEventListener("click", openGallery);
 $("levels-close").addEventListener("click", () => $("levels-overlay").classList.add("hidden"));
@@ -1833,7 +2178,7 @@ function openLevels() {
       `<div class="lc-name">${L.name}</div><div class="lc-diff">${L.diffs.length} perbedaan</div>` +
       `<div class="lc-diff">${got}/${L.diffs.length} kartu</div><div class="lc-stars">${st}</div>${badge}</div>`;
   }).join("");
-  $("levels-sub").textContent = `${LEVELS.length} adegan • ${TOTAL_DIFFS} perbedaan • ${DIFF_TYPES.length} jenis perbedaan • Kartu pos ${postcardCount()}/21 • Klik satu adegan untuk memainkannya`;
+  $("levels-sub").textContent = `${LEVELS.length} adegan • ${TOTAL_DIFFS} perbedaan • ${DIFF_TYPES.length} jenis perbedaan • Kartu pos ${postcardCount()}/${LEVELS.length} • Klik satu adegan untuk memainkannya`;
   grid.querySelectorAll(".level-cell").forEach((el) => {
     el.addEventListener("click", () => {
       $("levels-overlay").classList.add("hidden");
@@ -1846,18 +2191,18 @@ function openLevels() {
 /* ---------------- Galeri Kartu Pos (koleksi VISUAL v4) ----------------
    Tiap adegan yang selesai membuka 1 kartu pos bergambar mini adegan itu
    (thumbnail render adegan + stempel SELESAI). Yang belum selesai tampil
-   sebagai siluet terkunci. Progres = jumlah kartu pos (21), bukan jumlah
+   sebagai siluet terkunci. Progres = jumlah kartu pos (105), bukan jumlah
    perbedaan. */
 function openGallery() {
   const grid = $("gallery-grid");
   const badges = Object.keys(state.badges).length;
-  $("gallery-sub").textContent = `${postcardCount()}/21 kartu pos terkumpul • ${badges} lencana sempurna • Selesaikan adegan untuk membuka kartu posnya`;
+  $("gallery-sub").textContent = `${postcardCount()}/${LEVELS.length} kartu pos terkumpul • ${badges} lencana sempurna • Selesaikan adegan untuk membuka kartu posnya`;
   let html = "";
   LEVELS.forEach((L, i) => {
     const got = !!state.postcards[i];
     const st = state.stars[i] ? "★".repeat(state.stars[i]) + "☆".repeat(3 - state.stars[i]) : "☆☆☆";
     if (got) {
-      html += `<div class="gal-cell got postcard"><div class="pc-thumb">${L.scene("A")}</div>` +
+      html += `<div class="gal-cell got postcard"><div class="pc-thumb">${renderScene("A", L)}</div>` +
         `<div class="pc-stamp">✓ SELESAI</div>` +
         `<div class="gc-label">${L.name}</div><div class="gc-scene">${L.diffs.length} perbedaan • ${st}</div></div>`;
     } else {
@@ -1869,28 +2214,31 @@ function openGallery() {
   $("gallery-overlay").classList.remove("hidden");
 }
 
-/* ---------------- Mode screenshot (?shot=) ---------------- */
+/* ---------------- Mode screenshot (?shot=) ----------------
+   Indeks v5 (105 adegan = 21 template × 5 varian): pantai dasar = 10,
+   pantai Senja (cermin) = 11, hutan dasar = 20, bermain dasar = 80,
+   kebun binatang dasar = 90. */
 function applyShot(shot) {
   state.shot = true;
   if (shot === "cover") {
     state.level = 0; state.found = new Set(); state.timeLeft = LEVELS[0].time; state.phase = "cover";
     render();
-    showCard("SELISIH", `Bersama Si Lensa si burung hantu detektif — cari perbedaannya di dua gambar yang hampir sama! 4 mode: Lentera • Kilat • Cermin • Hati.`,
-      "", `${LEVELS.length} level • Timer • Hint • Bintang • 12 Jenis Perbedaan`, "MULAI MAIN", () => {},
-      `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>12</b> JENIS • <b>4</b> MODE`, "idle");
+    showCard("SELISIH", `Bersama Si Lensa, burung hantu detektif — cari perbedaannya! 8 mode: Lentera • Kilat • Cermin • Hati • Malam • Rush • Zoom.`,
+      "", `${LEVELS.length} adegan • Timer • Hint • Bintang • 12 Jenis Perbedaan`, "MULAI MAIN", () => {},
+      `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>12</b> JENIS • <b>8</b> MODE`, "idle");
     document.querySelector("#card-btn").onclick = () => {};
     return;
   }
   if (shot === "play") {
-    startLevel(2); stopTimer();
-    state.found = new Set(["boat", "umb"]); state.collection[2] = ["boat", "umb"];
+    startLevel(10); stopTimer();
+    state.found = new Set(["boat", "umb"]); state.collection[10] = ["boat", "umb"];
     state.score = 1250; state.streak = 2; state.phase = "play"; render();
     setMsg("Ketemu! Payung berubah warna (2/9) +313 (streak 2 ×1.25)");
     return;
   }
   if (shot === "found") {
-    startLevel(16); stopTimer();
-    state.found = new Set(["slide", "swing", "ball"]); state.collection[16] = ["slide", "swing", "ball"];
+    startLevel(80); stopTimer();
+    state.found = new Set(["slide", "swing", "ball"]); state.collection[80] = ["slide", "swing", "ball"];
     state.score = 3400; state.streak = 3; state.timeLeft = 121; state.phase = "play"; render();
     setMsg("Ketemu! Bola bergeser (3/10) +375 (streak 3 ×1.5)");
     return;
@@ -1902,15 +2250,15 @@ function applyShot(shot) {
     state.found = new Set(LEVELS[state.level].diffs.map((d) => d.id));
     state.timeLeft = 34; state.phase = "leveldone"; state.mascotPose = "celebrate"; render();
     showCard("SEMUA LEVEL SELESAI!", `Kamu menemukan semua ${TOTAL_DIFFS} perbedaan di ${LEVELS.length} adegan. Si Lensa merayakan!`,
-      "★★★", `Skor total: 24.750 • Kartu pos: 21/21`,
+      "★★★", `Skor total: 24.750 • Kartu pos: ${postcardCount()}/${LEVELS.length}`,
       "MAIN LAGI", () => {},
-      `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>21</b> KARTU POS`, "celebrate");
+      `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>${postcardCount()}</b> KARTU POS`, "celebrate");
     document.querySelector("#card-btn").onclick = () => {};
     return;
   }
   if (shot === "lantern") {
-    startLevel(4); stopTimer();
-    state.found = new Set(["mush", "frog"]); state.collection[4] = ["mush", "frog"];
+    startLevel(20); stopTimer();
+    state.found = new Set(["mush", "frog"]); state.collection[20] = ["mush", "frog"];
     state.score = 2150; state.streak = 2; state.phase = "play";
     state.lanternPos = { x: 300, y: 180 };
     setLantern(true);
@@ -1921,26 +2269,25 @@ function applyShot(shot) {
   if (shot === "gallery") {
     startLevel(0); stopTimer();
     state.collection[0] = LEVELS[0].diffs.slice(0, 5).map((d) => d.id);
-    state.collection[1] = LEVELS[1].diffs.slice(0, 3).map((d) => d.id);
-    state.collection[2] = LEVELS[2].diffs.slice(0, 2).map((d) => d.id);
+    state.collection[5] = LEVELS[5].diffs.slice(0, 3).map((d) => d.id);
+    state.collection[10] = LEVELS[10].diffs.slice(0, 2).map((d) => d.id);
     state.badges[0] = true; state.stars[0] = 3;
-    state.postcards[0] = true; state.postcards[1] = true; state.postcards[2] = true;
+    state.postcards[0] = true; state.postcards[5] = true; state.postcards[10] = true;
     state.found = new Set(state.collection[0]); state.score = 5600; state.phase = "play"; render();
     openGallery();
     return;
   }
   if (shot === "kilat") {
-    state.mode = "kilat";
-    $("btn-kilat").textContent = "⚡ KILAT ✓"; $("btn-kilat").classList.add("on");
-    startLevel(18); stopTimer();
-    state.found = new Set(["spots", "monkey"]); state.collection[18] = ["spots", "monkey"];
+    setKilat(true);
+    startLevel(90); stopTimer();
+    state.found = new Set(["spots", "monkey"]); state.collection[90] = ["spots", "monkey"];
     state.streak = 7; state.score = 7800; state.phase = "play"; render();
     setMsg("Ketemu! Monyet hilang (2/10) +625 (streak 7 ×2.5)");
     return;
   }
   if (shot === "mirror") {
-    startLevel(18); stopTimer();
-    state.found = new Set(["spots", "monkey"]); state.collection[18] = ["spots", "monkey"];
+    startLevel(90); stopTimer();
+    state.found = new Set(["spots", "monkey"]); state.collection[90] = ["spots", "monkey"];
     state.score = 4900; state.streak = 4; state.phase = "play";
     setMirror(true);
     render();
@@ -1948,9 +2295,9 @@ function applyShot(shot) {
     return;
   }
   if (shot === "hati") {
-    state.mode = "hati";
-    startLevel(2); stopTimer();
-    state.found = new Set(["boat"]); state.collection[2] = ["boat"];
+    setHati(true);
+    startLevel(10); stopTimer();
+    state.found = new Set(["boat"]); state.collection[10] = ["boat"];
     state.hearts = 2; state.misses = 1; state.score = 1950; state.phase = "play"; render();
     setMsg("Salah klik! Nyawa berkurang — sisa 2 hati. Waktu −5 detik!");
     return;
@@ -1963,6 +2310,46 @@ function applyShot(shot) {
     openLevels();
     return;
   }
+  if (shot === "night") {
+    setNight(true);
+    startLevel(90); stopTimer();
+    state.found = new Set(["spots", "monkey"]); state.collection[90] = ["spots", "monkey"];
+    state.score = 4900; state.streak = 4; state.phase = "play"; render();
+    setMsg("Mode Malam: suasana malam — cari perbedaannya! (2/10)");
+    return;
+  }
+  if (shot === "rush") {
+    setRush(true);
+    startLevel(10); stopTimer();
+    state.found = new Set(["boat", "umb"]); state.collection[10] = ["boat", "umb"];
+    state.streak = 5; state.score = 6300; state.timeLeft = 47; state.rushCleared = 2; state.phase = "play"; render();
+    setMsg("Ketemu! Payung berubah warna (2/9) +438 (streak 5 ×1.75) +5 detik!");
+    return;
+  }
+  if (shot === "zoom") {
+    startLevel(80); stopTimer();
+    state.found = new Set(["slide"]); state.collection[80] = ["slide"];
+    state.score = 2100; state.streak = 1; state.phase = "play";
+    setZoom(true);
+    zoomMove({ x: 300, y: 180 }, "panel-a");
+    render();
+    setMsg("Mode Zoom: kaca pembesar mengikuti kursor! (1/10)");
+    return;
+  }
+  if (shot === "zoo") {
+    startLevel(90); stopTimer();
+    state.found = new Set(["spots"]); state.collection[90] = ["spots"];
+    state.score = 1250; state.streak = 1; state.phase = "play"; render();
+    setMsg("Ketemu! Bercak jerapah berubah pola (1/10) +250 (streak 1 ×1)");
+    return;
+  }
+  if (shot === "beach") {
+    /* Pantai Senja varian Senja (cermin) — langit + palem yang diperbaiki */
+    startLevel(11); stopTimer();
+    state.score = 0; state.phase = "play"; render();
+    setMsg("Temukan 9 perbedaan di pantai senja ini.");
+    return;
+  }
 }
 
 /* ---------------- Boot ---------------- */
@@ -1973,16 +2360,17 @@ function applyShot(shot) {
   if (shot) { applyShot(shot); return; }
   state.phase = "cover";
   render();
-  showCard("SELISIH", `Bersama Si Lensa si burung hantu detektif — cari perbedaannya di dua gambar yang hampir sama! 4 mode: Lentera • Kilat • Cermin • Hati.`,
-    "", `${LEVELS.length} level • Timer • Hint • Bintang • 12 Jenis Perbedaan`, "MULAI MAIN", () => startLevel(0),
-    `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>12</b> JENIS • <b>4</b> MODE`, "idle");
+  showCard("SELISIH", `Bersama Si Lensa, burung hantu detektif — cari perbedaannya! 8 mode: Lentera • Kilat • Cermin • Hati • Malam • Rush • Zoom.`,
+    "", `${LEVELS.length} adegan • Timer • Hint • Bintang • 12 Jenis Perbedaan`, "MULAI MAIN", () => startLevel(0),
+    `<b>${LEVELS.length}</b> ADEGAN • <b>${TOTAL_DIFFS}</b> PERBEDAAN • <b>12</b> JENIS • <b>8</b> MODE`, "idle");
 })();
 
 /* API untuk pengujian otomatis */
 window.__game = {
-  state, LEVELS, TOTAL_DIFFS, DIFF_TYPES, mascotSVG, collectionCount,
-  postcardCount, fmtScore,
+  state, LEVELS, BASE_LEVELS, VARIANTS, TOTAL_DIFFS, DIFF_TYPES, mascotSVG, collectionCount,
+  postcardCount, fmtScore, flipSVG,
   startLevel, clickAt, useHint, levelComplete, setLantern, lanternMove,
-  setKilat, setHati, setMirror, openLevels, openGallery,
+  setKilat, setHati, setMirror, setNight, setRush, setZoom, setMode, zoomMove,
+  openLevels, openGallery,
   foundCount: () => state.found.size,
 };
