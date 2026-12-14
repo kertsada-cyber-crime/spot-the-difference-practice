@@ -13,12 +13,12 @@ body {
   display: flex; align-items: center; justify-content: space-between;
   padding: 8px 14px 6px;
 }
-.brand { font-size: 22px; font-weight: 900; letter-spacing: 1px; color: #ffd93b; text-shadow: 0 2px 0 #b8860b, 0 4px 8px rgba(0,0,0,.45); white-space: nowrap; }
-.brand span { font-size: 12px; color: #fff; letter-spacing: 1px; font-weight: 700; }
-.chips { display: flex; gap: 4px; align-items: center; }
+.brand { font-size: 19px; font-weight: 900; letter-spacing: 1px; color: #ffd93b; text-shadow: 0 2px 0 #b8860b, 0 4px 8px rgba(0,0,0,.45); white-space: nowrap; }
+.brand span { font-size: 11px; color: #fff; letter-spacing: 1px; font-weight: 700; }
+.chips { display: flex; gap: 3px; align-items: center; }
 .chip {
   background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35);
-  border-radius: 999px; padding: 3px 8px; font-size: 12px; font-weight: 800; color: #fff;
+  border-radius: 999px; padding: 3px 6px; font-size: 11px; font-weight: 800; color: #fff;
   white-space: nowrap;
 }
 .chip.btn { cursor: pointer; background: #ff9f1c; border-color: #e07b00; color: #3a2400; }
@@ -28,10 +28,21 @@ body {
 @keyframes blink { 50% { opacity: .55; } }
 #chip-streak { background: #ff6b35; border-color: #ffd93b; display: none; }
 #chip-streak.on { display: inline-block; }
+#chip-hearts { background: #e63946; border-color: #ff8fa3; display: none; }
+#chip-hearts.on { display: inline-block; }
+#chip-score { background: #ffd93b; border-color: #e8a100; color: #3a2400; font-size: 13px; }
 .chip.btn.lantern { background: #5a189a; border-color: #9d4edd; color: #fff; }
 .chip.btn.lantern.on { background: #ffd93b; border-color: #e8a100; color: #3a2400; }
 .chip.btn.kilat { background: #e63946; border-color: #ff8a94; color: #fff; }
 .chip.btn.kilat.on { background: #ffd93b; border-color: #e8a100; color: #3a2400; }
+.chip.btn.cermin { background: #4361ee; border-color: #90e0ef; color: #fff; }
+.chip.btn.cermin.on { background: #ffd93b; border-color: #e8a100; color: #3a2400; }
+.chip.btn.hati { background: #e63946; border-color: #ff8fa3; color: #fff; }
+.chip.btn.hati.on { background: #ffd93b; border-color: #e8a100; color: #3a2400; }
+
+/* ---------- Mode Cermin: panel B dicerminkan horizontal ---------- */
+#panel-b.mirror-on .svg-holder { transform: scaleX(-1); }
+#panel-b.mirror-on { border-color: #90e0ef; box-shadow: 0 8px 24px rgba(0,0,0,.45), 0 0 0 4px rgba(67,97,238,.45); }
 .chip.btn.koleksi { background: #2ec4b6; border-color: #90e0ef; color: #06281f; }
 
 /* ---------- Mode Lentera ---------- */
@@ -165,6 +176,19 @@ body {
 .gal-cell .gc-scene { font-size: 10px; font-weight: 700; color: #6b4423; }
 .gal-cell.locked { opacity: .55; }
 .gal-cell.locked .gc-label { color: #999; }
+/* Kartu pos v4: thumbnail mini adegan + stempel */
+#gallery-grid { grid-template-columns: repeat(7, 1fr); }
+.gal-cell.postcard { min-height: 0; padding: 6px 5px 7px; overflow: hidden; position: relative; }
+.pc-thumb { border-radius: 8px; overflow: hidden; border: 2px solid #d9a05b; margin-bottom: 5px; background: #87ceeb; }
+.pc-thumb svg { display: block; width: 100%; height: auto; }
+.pc-thumb.locked { background: linear-gradient(180deg, #adb5bd, #6c757d); border-color: #6c757d; height: 78px; display: flex; align-items: center; justify-content: center; }
+.pc-silhouette { font-size: 34px; filter: grayscale(1); opacity: .8; }
+.pc-stamp {
+  position: absolute; top: 34px; right: 6px; transform: rotate(-12deg);
+  background: #e63946; color: #fff; font-size: 10px; font-weight: 900;
+  letter-spacing: 1px; padding: 2px 7px; border-radius: 4px;
+  border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4);
+}
 
 /* found ring + hint pulse live inside the SVG */
 .ring { fill: none; stroke: #ffd60a; stroke-width: 5; stroke-linecap: round;
